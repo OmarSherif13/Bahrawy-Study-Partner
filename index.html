@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+/* ------------------------------------------------------------------
+   Bahrawy shim: lets the app run as a normal website (e.g. on Vercel).
+   Inside Claude the real window.claude already exists, so this does nothing there.
+   Outside Claude it defines window.claude.use(), which the app already calls:
+     use("sample") -> async function(input, opts) -> { text }, with .limits() and .json()
+                      (sends the request to /api/ai; the keys stay on the server)
+     use("tts")    -> null, so the app uses the browser's own speech (speechSynthesis)
+     use(other)    -> null
+   ------------------------------------------------------------------ */
+(function () {
+  if (window.claude && typeof window.claude.use === "function") return;
+
+  var API = "/api/ai";
+  var RESTING = "Bahrawy is resting, try again in a minute.";
+  var lastSay = 0;
+
+  // Show a friendly note with the app's own toast, at most once every 15 seconds.
+  function say(msg) {
+    var now = Date.now();
+    if (now - lastSay < 15000) return;
+    lastSay = now;
+    try { if (typeof window.toast === "function") window.toast(msg); } catch (e) {}
+  }
+
+  // Shrink a photo to a JPEG (max 1600 px, then 1200 px if still large) so it fits the server limit.
+  function toJpeg(blob) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob), img = new Image();
+      img.onload = function () {
+        try {
+          var tries = [[1600, 0.82], [1200, 0.65]], out = null;
+          for (var i = 0; i < tries.length; i++) {
+            var s = Math.min(1, tries[i][0] / Math.max(img.width, img.height));
+            var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+            var c = document.createElement("canvas"); c.width = w; c.height = h;
+            var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+            out = c.toDataURL("image/jpeg", tries[i][1]).split(",")[1];
+            if (out.length < 1500000) break;
+          }
+          URL.revokeObjectURL(url);
+          resolve({ mime: "image/jpeg", data: out });
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  async function sample(input, opts) {
+    opts = opts || {};
+    var messages;
+    if (typeof input === "string") messages = [{ role: "user", content: input }];
+    else if (Array.isArray(input)) messages = input.map(function (m) { return { role: m.role === "assistant" ? "assistant" : "user", content: String(m.content) }; });
+    if (!messages || !messages.length) throw { code: "bad_input", message: "Nothing to send." };
+
+    var images = [];
+    if (opts.images && opts.images.length) {
+      try { images = await Promise.all(Array.prototype.slice.call(opts.images, 0, 3).map(toJpeg)); }
+      catch (e) { throw { code: "bad_input", message: "That image could not be read." }; }
+    }
+    // The server maps the app's tiers (quick / default / complex) to the free models.
+    var tier = ["quick", "default", "complex"].indexOf(opts.modelTier) >= 0 ? opts.modelTier : "default";
+
+    var res;
+    try {
+      res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: messages, tier: tier, images: images }),
+        signal: opts.signal
+      });
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { code: "aborted", message: "Cancelled." };
+      say(RESTING);
+      throw { code: "unavailable", message: RESTING };
+    }
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || typeof data.text !== "string") {
+      var m = (data && data.message) || RESTING;
+      say(m);
+      throw { code: res.status === 429 ? "rate_limited" : "unavailable", message: m };
+    }
+    if (typeof opts.onText === "function") { try { opts.onText({ text: data.text, delta: data.text }); } catch (e) {} }
+    return { text: data.text, truncated: false };
+  }
+
+  sample.limits = async function () { return { images: true }; };
+  sample.json = async function (input, opts) {
+    var r = await sample(input, opts);
+    var m = r.text.match(/[\[{][\s\S]*[\]}]/);
+    return JSON.parse(m ? m[0] : r.text);
+  };
+
+  window.claude = {
+    use: async function (name) { return name === "sample" ? sample : null; }
+  };
+})();
+</script>
+<meta name="color-scheme" content="dark light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bahrawy — AI Study Partner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+  --bg:#0C0F14;--bg2:#11151C;--card:#161B23;--card2:#1C222C;--ink:#EDF0F5;--muted:#9AA4B4;--line:#262D39;
+  --indigo:#FFC65C;--indigo-d:#FFD684;--indigo-l:rgba(255,198,92,.11);--on:#1A1204;
+  --coral:#FF9484;--coral-l:rgba(255,148,132,.12);--mint:#72D6AB;--mint-l:rgba(114,214,171,.12);
+  --mustard:#8EB9FF;--mustard-l:rgba(142,185,255,.12);--glow:rgba(255,198,92,.55);--halo:rgba(255,198,92,.07);
+  --r:14px;--safe:env(safe-area-inset-bottom,0px);--serif:"Instrument Serif",Georgia,serif;
+}
+[data-theme="light"]{color-scheme:light;
+  --bg:#F5F2EB;--bg2:#EEEAE0;--card:#FFFEFB;--card2:#F7F3EA;--ink:#17140F;--muted:#645D52;--line:#E1DACB;
+  --indigo:#A15F00;--indigo-d:#7A4700;--indigo-l:rgba(161,95,0,.09);--on:#fff;
+  --coral:#B23A2B;--coral-l:rgba(178,58,43,.09);--mint:#177A57;--mint-l:rgba(23,122,87,.10);
+  --mustard:#2D5FB3;--mustard-l:rgba(45,95,179,.09);--glow:rgba(214,140,20,.38);--halo:rgba(214,140,20,.10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(900px 420px at 50% -160px,var(--halo),transparent),var(--bg);color:var(--ink);
+  font:16px/1.55 "Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(88px + var(--safe));transition:background .3s,color .3s}
+h1,h2{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;margin:0;line-height:1.1}
+h3,h4{font-family:"Inter",system-ui,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.25}
+button{font:inherit;color:inherit;cursor:pointer}
+textarea,input,select{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--indigo);outline-offset:3px}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+.tiny{font-size:13px;color:var(--muted)} .note{font-size:14px;color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px;padding-top:10px;padding-bottom:6px}
+.logo{width:38px;height:38px;flex:none}
+.brand{min-width:0}.brand h1{font-size:26px}
+.brand small{display:block;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+.hspace{flex:1}
+@media (max-width:440px){.brand small{display:none}.brand h1{font-size:23px}.hrow{gap:6px}.logo{width:34px;height:34px}}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 9px;min-height:40px;font-weight:500;font-size:12.5px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--indigo-l);border-color:color-mix(in srgb,var(--indigo) 50%,transparent);color:var(--indigo)}
+.badge{font-size:12px;color:var(--muted);padding:0 0 8px}
+.badge b{color:var(--mint)} .badge.off b{color:var(--coral)}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safe)}
+nav .wrap{display:flex;gap:2px;padding-top:6px;padding-bottom:6px}
+nav button{flex:1;position:relative;border:0;background:transparent;border-radius:10px;padding:8px 2px 6px;min-height:56px;font-weight:500;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button svg{width:22px;height:22px}
+nav button[aria-selected="true"]{color:var(--indigo)}
+nav button[aria-selected="true"]::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:2px;border-radius:2px;background:var(--indigo);box-shadow:0 0 12px var(--glow)}
+
+section[hidden]{display:none}
+.panel{padding:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 14px}
+.card h2{font-size:27px;margin-bottom:6px}
+.lead{color:var(--muted);margin:0 0 12px}
+label{display:block;font-weight:500;font-size:14px;margin:14px 0 6px}
+label small{font-weight:400;color:var(--muted)}
+textarea,input[type=text],input[type=date],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg2);min-height:48px}
+textarea::placeholder,input::placeholder{color:color-mix(in srgb,var(--muted) 75%,transparent)}
+textarea{min-height:92px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+
+.btn{border:1px solid transparent;border-radius:10px;padding:12px 18px;min-height:48px;font-weight:600;background:var(--indigo);color:var(--on);transition:filter .15s,transform .05s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px)}
+.btn.soft{background:var(--indigo-l);color:var(--indigo);border-color:color-mix(in srgb,var(--indigo) 30%,transparent)}
+.btn.warm{background:var(--mustard-l);color:var(--mustard);border-color:color-mix(in srgb,var(--mustard) 30%,transparent)}
+.btn.coral{background:var(--coral-l);color:var(--coral);border-color:color-mix(in srgb,var(--coral) 32%,transparent)}
+.btn.mint{background:var(--mint-l);color:var(--mint);border-color:color-mix(in srgb,var(--mint) 32%,transparent)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn[disabled]{opacity:.4;cursor:not-allowed;filter:none}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+/* conversation */
+.feed{display:flex;flex-direction:column;gap:12px;margin:0 0 14px}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg .av{width:34px;height:34px;flex:none}
+.bubble{background:var(--card2);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:12px 14px;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble .tag{display:block;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--indigo);margin-bottom:4px}
+.bubble.l1{border-left:3px solid var(--indigo)}.bubble.l2{border-left:3px solid var(--mustard)}.bubble.l3{border-left:3px solid var(--coral)}
+.bubble.ok{background:var(--mint-l);border-color:color-mix(in srgb,var(--mint) 35%,transparent)}
+.bubble .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mine{align-self:flex-end;background:var(--indigo-l);border:1px solid color-mix(in srgb,var(--indigo) 28%,transparent);border-radius:14px 4px 14px 14px;padding:10px 14px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.spk{border:0;background:transparent;color:var(--muted);min-width:36px;min-height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.spk:hover{color:var(--indigo)}
+.dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--indigo);opacity:.35;animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:1;transform:translateY(-3px)}}
+.hint-end{background:var(--mint-l);border:1px solid color-mix(in srgb,var(--mint) 35%,transparent);border-radius:10px;padding:12px;margin-top:10px;font-size:15px}
+.hint-end.bad{background:var(--coral-l);border-color:color-mix(in srgb,var(--coral) 38%,transparent)}
+.hint-end.mid{background:var(--mustard-l);border-color:color-mix(in srgb,var(--mustard) 38%,transparent)}
+
+/* hint ladder as a beam of light */
+.ladder{display:flex;gap:6px}
+.rung{flex:1;border-radius:8px;padding:9px 6px;text-align:center;font-size:12.5px;font-weight:600;background:var(--bg2);color:var(--muted);border:1px solid var(--line);transition:all .4s}
+.rung.on{background:var(--indigo-l);color:var(--indigo);border-color:color-mix(in srgb,var(--indigo) 55%,transparent);box-shadow:0 0 18px -4px var(--glow)}
+.rung.l2.on{background:var(--mustard-l);color:var(--mustard);border-color:color-mix(in srgb,var(--mustard) 55%,transparent);box-shadow:0 0 18px -4px var(--mustard)}
+.rung.l3.on{background:var(--coral-l);color:var(--coral);border-color:color-mix(in srgb,var(--coral) 55%,transparent);box-shadow:0 0 18px -4px var(--coral)}
+
+/* focus: the lamp */
+.ringbox{display:flex;align-items:center;gap:20px}
+.ring{--g:1;width:132px;height:132px;flex:none;position:relative;margin:10px}
+.ring::before{content:"";position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(circle,var(--glow) 0%,transparent 66%);opacity:calc(.18 + var(--g)*.82);transform:scale(calc(.62 + var(--g)*.42));transition:opacity 1s linear,transform 1s linear;pointer-events:none}
+.ring.brk::before{background:radial-gradient(circle,color-mix(in srgb,var(--mint) 55%,transparent) 0%,transparent 66%)}
+.ring svg{position:relative;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{stroke:var(--line)}.ring .arc{stroke:var(--indigo);transition:stroke-dashoffset 1s linear}.ring.brk .arc{stroke:var(--mint)}
+.ring .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:var(--serif);font-size:32px;font-variant-numeric:tabular-nums;line-height:1}
+.ring .t small{font-family:"Inter",sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.status{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:8px;font-weight:600;font-size:13px;background:var(--mint-l);color:var(--mint)}
+.status.pause{background:var(--mustard-l);color:var(--mustard)}.status.wait{background:var(--coral-l);color:var(--coral)}
+.steps{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+.steps li{position:relative;display:flex;gap:12px;align-items:flex-start;padding:6px 8px;border-radius:10px}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:21px;top:34px;bottom:-12px;width:2px;background:var(--line)}
+.steps li.cur{background:var(--indigo-l);font-weight:600}
+.steps li.done{color:var(--muted);text-decoration:line-through}
+.steps .n{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:12.5px;font-weight:600}
+.steps li.cur .n{background:var(--indigo);color:var(--on);border-color:var(--indigo);box-shadow:0 0 0 4px var(--indigo-l),0 0 16px var(--glow)}
+.steps li.done .n{background:var(--mint-l);border-color:transparent;color:var(--mint)}
+.alert{display:none;align-items:center;gap:10px;background:var(--indigo-l);border:1px solid var(--indigo);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:600;color:var(--indigo)}
+.alert.show{display:flex;animation:pulse 1.2s 2}
+@keyframes pulse{50%{box-shadow:0 0 0 8px var(--indigo-l)}}
+.bell{width:22px;height:22px;display:inline-block;flex:none}
+.alert.show .bell{animation:wob .6s 3}
+@keyframes wob{25%{transform:rotate(14deg)}75%{transform:rotate(-14deg)}}
+.switch{display:flex;align-items:center;gap:10px;margin:12px 0}
+.switch input{width:22px;height:22px;accent-color:var(--indigo);flex:none}
+.switch label{margin:0;font-weight:400;font-size:15px}
+.traits{display:flex;gap:8px;flex-wrap:wrap}
+
+/* course */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.mode{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;text-align:left;min-height:100px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+.mode svg{width:24px;height:24px;color:var(--indigo);margin-bottom:6px}
+.mode.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px;padding:12px}
+.mode.wide svg{margin:0;flex:none}.mode.wide .mt{display:flex;flex-direction:column;gap:2px}
+.simrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.btn.simp{min-height:44px;padding:8px 14px;font-size:14.5px;display:inline-flex;align-items:center;gap:8px}
+.btn.simp svg{width:18px;height:18px;flex:none}
+.simtxt{display:block;white-space:pre-line}
+.simask{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);font-size:15px;width:100%}
+.simask .msg2{margin:8px 0;padding:10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14.5px;white-space:pre-line}
+.rsec{padding:14px 0;border-top:1px solid var(--line)}.rsec:first-child{border-top:0;padding-top:0}
+.rhead{font-size:17px;margin:0 0 6px}
+.ritem{padding:6px 0;font-size:15.5px}
+.rq{display:block;font-style:italic;color:var(--muted);font-size:14.5px;margin-bottom:2px}
+.rnone{color:var(--muted);font-size:15px;margin:0}
+.mode b{font-size:15.5px;font-weight:600}.mode small{color:var(--muted);font-size:13px}
+.mode[aria-pressed="true"]{border-color:var(--indigo);background:var(--indigo-l);box-shadow:0 0 22px -8px var(--glow)}
+.kind{display:inline-block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:2px 7px;border-radius:6px;background:var(--indigo-l);color:var(--indigo)}
+.kind.ex{background:var(--mustard-l);color:var(--mustard)}
+.frow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.frow:last-child{border-bottom:0}
+.sec{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.sec input{width:22px;height:22px;accent-color:var(--indigo);flex:none;margin-top:2px}
+.sec .t{flex:1;min-width:0;font-size:15px}.sec .t small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:210px;border:1px solid color-mix(in srgb,var(--indigo) 45%,transparent);background:linear-gradient(180deg,var(--indigo-l),transparent),var(--card2);border-radius:18px;padding:26px;font-family:var(--serif);font-size:27px;line-height:1.2;color:var(--ink);cursor:pointer;box-shadow:0 0 36px -14px var(--glow)}
+.fcard.back{background:linear-gradient(180deg,var(--mustard-l),transparent),var(--card2);border-color:color-mix(in srgb,var(--mustard) 45%,transparent);box-shadow:none}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:10px;padding:12px 14px;margin:8px 0;min-height:52px}
+.opt:hover{border-color:var(--indigo)}
+.opt.right{border-color:var(--mint);background:var(--mint-l)}.opt.wrong{border-color:var(--coral);background:var(--coral-l)}
+.pbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.pbar i{display:block;height:100%;background:var(--indigo);box-shadow:0 0 10px var(--glow);transition:width .3s}
+.day{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg2)}
+.day h4{margin:0 0 6px;font-size:15px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
+.task input{width:22px;height:22px;accent-color:var(--mint);flex:none;margin-top:2px}
+.task .t{flex:1;min-width:0;font-size:15px}.task.done .t{opacity:.5;text-decoration:line-through}
+.task .btns{margin:6px 0 0}.task .btn{min-height:40px;padding:8px 12px;font-size:14px}
+.score{font-family:var(--serif);font-size:64px;line-height:1;color:var(--indigo)}
+
+/* home */
+.greet{font-family:var(--serif);font-size:clamp(36px,10vw,50px);line-height:1.02;margin:4px 0 6px}
+.greet em{color:var(--indigo);font-style:italic}
+.now{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--indigo) 45%,transparent);background:linear-gradient(160deg,var(--indigo-l),transparent 65%),var(--card);border-radius:22px;padding:22px 20px;margin:18px 0 14px}
+.now::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;background:radial-gradient(circle,var(--glow),transparent 65%);opacity:.45;pointer-events:none}
+.kicker{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo)}
+.now h2{font-size:32px;margin:8px 0 6px;position:relative;z-index:1}
+.now p{margin:0 0 4px;color:var(--muted);position:relative;z-index:1}
+.now .btns{position:relative;z-index:1;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;min-height:92px;text-align:left;color:var(--ink);font-weight:500;font-size:14px}
+.tile svg{width:22px;height:22px;color:var(--indigo)}
+.tile:hover{border-color:var(--indigo)}
+.sky{padding:16px 16px 12px}
+.sky h3{font-size:15px}.sky svg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;background:radial-gradient(120% 100% at 50% 0%,var(--indigo-l),transparent 70%),var(--bg2)}
+.sky .stat{display:flex;gap:18px;margin-top:10px;font-size:13px;color:var(--muted)}.sky .stat b{color:var(--ink);font-size:18px;font-family:var(--serif);font-weight:400;margin-right:4px}
+@keyframes tw{50%{opacity:.35}}
+.star-new{animation:tw 1.6s infinite}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translate(-50%,14px);opacity:0;pointer-events:none;background:var(--card2);color:var(--ink);border:1px solid color-mix(in srgb,var(--indigo) 50%,transparent);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;box-shadow:0 8px 30px -8px var(--glow);transition:all .3s;z-index:20}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><use href="#face"/></svg>
+    <div class="brand"><h1>Bahrawy</h1><small>study partner</small></div>
+    <div class="hspace"></div>
+    <button class="chip" id="themeBtn" aria-label="Switch between dark and light theme"><span id="themeTxt">Light</span></button>
+    <button class="chip" id="soundBtn" aria-pressed="false" title="Sound is off by default"><span id="soundTxt">Sound off</span></button>
+  </div>
+  <div class="wrap"><div class="badge" id="aiBadge">Connecting to Bahrawy's brain…</div></div>
+</header>
+
+<!-- shared avatar -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="face" viewBox="0 0 64 64"><defs><radialGradient id="lg" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#FFE9B8"/><stop offset="1" stop-color="#F5A81E"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="#FFC65C" fill-opacity=".16"/><circle cx="32" cy="32" r="22" fill="url(#lg)"/><text x="32" y="41.5" text-anchor="middle" font-family="Instrument Serif,Georgia,serif" font-size="28" fill="#2A1A00">B</text></symbol>
+  </defs>
+</svg>
+
+<main class="wrap">
+
+<!-- ============ HOME ============ -->
+<section id="tab-home" class="panel">
+  <h2 class="greet" id="greet"></h2>
+  <p class="lead" style="margin:0">One thing at a time. Here is the one for now.</p>
+  <div class="now" id="nowCard"></div>
+  <div class="tiles">
+    <button class="tile" id="tStuck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>I'm stuck on something</button>
+    <button class="tile" id="tFocus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Start a focus session</button>
+    <button class="tile" id="tCourse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></svg>Study my course</button>
+  </div>
+  <div class="card sky">
+    <h3>Your sky</h3>
+    <div id="skyBox"></div>
+    <div class="stat" id="skyStat"></div>
+    <p class="tiny" style="margin:8px 0 0">Every step you finish adds a star. Stars never disappear, there are no streaks to lose.</p>
+  </div>
+</section>
+
+<!-- ============ HINT LADDER ============ -->
+<section id="tab-ladder" class="panel" hidden>
+  <div class="card">
+    <h2>Stuck on something?</h2>
+    <p class="lead">Type the exercise or the idea you're stuck on. I'll help in small steps. I never hand over the final answer, we find it together.</p>
+    <label for="ex">The exercise or concept</label>
+    <textarea id="ex" placeholder="e.g. Solve for x: 2x + 5 = 17"></textarea>
+    <label for="att">What I tried so far <small>(optional, but it helps me find where you got stuck)</small></label>
+    <textarea id="att" placeholder="Write what you did, even if it's messy or wrong."></textarea>
+    <div class="btns">
+      <button class="btn" id="startLadder">Help me start</button>
+      <button class="btn soft" id="demoEx">Try the demo exercise</button>
+      <button class="btn soft" id="demoCon">Try the demo concept</button>
+    </div>
+  </div>
+
+  <div id="ladderArea" hidden>
+    <div class="card">
+      <div class="ladder" aria-label="Hint ladder">
+        <div class="rung l1" id="r1">1 · Question</div>
+        <div class="rung l2" id="r2">2 · Reminder</div>
+        <div class="rung l3" id="r3">3 · Step hint</div>
+      </div>
+      <p class="tiny" style="margin:8px 0 0">Ask for the next rung only when you need it. You are in charge of the pace.</p>
+    </div>
+    <div class="feed" id="ladderFeed" aria-live="polite"></div>
+    <div class="card" id="ladderCtl">
+      <div class="btns" style="margin-top:0">
+        <button class="btn" id="nextHint">Another hint</button>
+        <button class="btn warm" id="checkWork">Check my thinking</button>
+        <button class="btn mint" id="quickQ">Quick check question</button>
+        <button class="btn ghost" id="resetLadder">Start over</button>
+      </div>
+      <div id="answerBox" hidden>
+        <label for="ans">Your answer to the quick question</label>
+        <textarea id="ans" style="min-height:70px"></textarea>
+        <div class="btns"><button class="btn" id="sendAns">Send my answer</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOCUS SESSION ============ -->
+<section id="tab-focus" class="panel" hidden>
+  <div id="setup" class="card">
+    <h2>Focus session</h2>
+    <p class="lead">Pick one task and a work time. I'll keep you company and give you gentle reminders. You decide how often, and you can pause them any time.</p>
+    <label for="task">What are you working on?</label>
+    <input type="text" id="task" placeholder="e.g. the equation exercise">
+    <label for="stepsIn">Small steps <small>(one per line, or let me split it)</small></label>
+    <textarea id="stepsIn" placeholder="Read the exercise&#10;Write what I know&#10;Try the first step"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn soft" id="splitBtn">Split it for me</button></div>
+    <div class="row" style="margin-top:6px">
+      <div><label for="dur">Work time</label>
+        <select id="dur"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="40">40 minutes</option></select></div>
+      <div><label for="every">Remind me every</label>
+        <select id="every"><option value="0.33">20 seconds (demo)</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3" selected>3 minutes</option><option value="5">5 minutes</option></select></div>
+    </div>
+    <div class="switch"><input type="checkbox" id="showClock" checked><label for="showClock">Show the minutes left</label></div>
+    <div class="btns"><button class="btn" id="startSess">Start my session</button></div>
+    <p class="tiny" style="margin-top:12px">No camera, no tracking. I only know what you tell me and when you tap.</p>
+  </div>
+
+  <div id="run" hidden>
+    <div class="alert" id="alertBar" role="status"><svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg><span id="alertTxt">Bahrawy has a note for you</span></div>
+    <div class="card">
+      <div class="ringbox">
+        <div class="ring">
+          <svg viewBox="0 0 128 128" aria-hidden="true"><circle class="trk" cx="64" cy="64" r="56" fill="none" stroke-width="5"/><circle id="ringFg" class="arc" cx="64" cy="64" r="56" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="0"/></svg>
+          <div class="t"><span id="clock">25:00</span><small id="clockSub">left</small></div>
+        </div>
+        <div style="min-width:0">
+          <div class="status" id="status">Focusing</div>
+          <h3 id="runTask" style="margin-top:8px;overflow-wrap:anywhere"></h3>
+          <div class="tiny" id="runStep"></div>
+        </div>
+      </div>
+      <ul class="steps" id="stepList"></ul>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:18px;margin-bottom:8px">How is it going?</h3>
+      <div class="btns" style="margin-top:0">
+        <button class="btn mint" id="bDone">Step done</button>
+        <button class="btn soft" id="bProg">In progress</button>
+        <button class="btn coral" id="bStuck">I'm stuck</button>
+        <button class="btn warm" id="bDist">I got distracted</button>
+      </div>
+    </div>
+
+    <div class="feed" id="runFeed" aria-live="polite"></div>
+
+    <div class="card">
+      <div class="btns" style="margin-top:0">
+        <button class="btn ghost" id="bRem">Pause reminders</button>
+        <button class="btn ghost" id="bPause">Pause timer</button>
+        <button class="btn ghost" id="bStop">End session</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COURSE ============ -->
+<section id="tab-course" class="panel" hidden>
+  <div class="card">
+    <h2>My course</h2>
+    <p class="lead">Upload your lectures and exercises. I'll help you understand them, make flashcards and quizzes, and get ready for the exam.</p>
+    <label for="cName">Course name</label>
+    <input type="text" id="cName" placeholder="e.g. Algebra 1">
+    <label for="cKind">What are you adding?</label>
+    <select id="cKind"><option value="lecture">Lecture</option><option value="exercise">Exercises</option></select>
+    <div class="btns">
+      <label class="btn soft" for="cFile" style="margin:0;text-align:center;display:inline-flex;align-items:center">Choose files</label>
+      <button class="btn ghost" id="cDemo">Try a demo course</button>
+    </div>
+    <input type="file" id="cFile" class="sr-only" multiple accept=".pdf,.docx,.txt,.md,.csv,image/*">
+    <p class="tiny" style="margin:8px 0 0">PDF, Word (.docx), text, or a photo of your slides or notes. PowerPoint? Export it as PDF first.</p>
+    <label for="cPaste">Or paste text <small>(from slides, notes, a PDF that won't open)</small></label>
+    <textarea id="cPaste" placeholder="Paste a lecture or exercise here"></textarea>
+    <div class="btns"><button class="btn soft" id="cAddPaste">Add pasted text</button></div>
+    <p class="note" id="cStatus" role="status" style="margin:10px 0 0"></p>
+    <p class="note" id="saveWarn" hidden style="margin:6px 0 0;color:var(--coral)">Your course is too big to keep for next time on this device. It still works until you close the page.</p>
+  </div>
+
+  <div class="card" id="libCard" hidden>
+    <h3 style="font-size:18px;margin-bottom:8px">What I have from you</h3>
+    <div id="libList"></div>
+    <details style="margin-top:10px"><summary style="font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center">Choose the sections to study <span class="tiny" id="selCount" style="margin-left:8px"></span></summary>
+      <div class="btns" style="margin:6px 0">
+        <button class="btn ghost" id="selAll">All</button><button class="btn ghost" id="selNone">None</button>
+        <button class="btn ghost" id="selLec">Lectures</button><button class="btn ghost" id="selEx">Exercises</button>
+      </div>
+      <div id="secList"></div>
+    </details>
+  </div>
+
+  <div id="modes" hidden>
+    <div class="modes">
+      <button class="mode" data-m="concept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><b>Understand</b><small>Learn a concept step by step</small></button>
+      <button class="mode" data-m="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg><b>Flashcards</b><small>Make and study cards</small></button>
+      <button class="mode" data-m="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg><b>Quiz me</b><small>Test what I know</small></button>
+      <button class="mode" data-m="exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Exam prep</b><small>A plan and a mock exam</small></button>
+      <button class="mode wide" data-m="recall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span class="mt"><b>What I learned</b><small>Write it in my own words, I'll compare it with the lecture</small></span></button>
+    </div>
+    <div id="modeView"></div>
+  </div>
+</section>
+
+<!-- ============ BAHRAWY ============ -->
+<section id="tab-me" class="panel" hidden>
+  <div class="card">
+    <h2>Meet Bahrawy</h2>
+    <p class="lead">Shape how I sound. Tell me about yourself, and about how you'd like me to talk to you, and I'll adapt.</p>
+    <label for="pName">Your name <small>(optional)</small></label>
+    <input type="text" id="pName" placeholder="So I can cheer for you by name">
+    <label for="pLang">Language</label>
+    <select id="pLang"><option value="auto">Same as I write</option><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
+    <label>Personality</label>
+    <div class="traits" id="traits"></div>
+    <div class="switch"><input type="checkbox" id="pEg" checked><label for="pEg">Sprinkle in a few Egyptian Arabic words (yalla, tamam…)</label></div>
+    <label for="pAbout">In your own words: how should Bahrawy sound?</label>
+    <textarea id="pAbout"></textarea>
+    <div class="btns">
+      <button class="btn" id="saveMe">Save</button>
+      <button class="btn soft" id="sayHi">Say hi</button>
+    </div>
+    <div class="feed" id="meFeed" style="margin-top:14px"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:18px;margin-bottom:6px">How sound works</h3>
+    <p class="note" style="margin:0">Sound is off by default and always quiet: a soft chime and a short spoken line, never an alarm. Every sound also shows up on screen. Use the button at the top to switch it on or off.</p>
+    <div class="btns"><button class="btn soft" id="testSound">Test the sound</button></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:18px;margin-bottom:6px">Good to know</h3>
+    <p class="note" style="margin:0">Bahrawy is a study helper. It complements your teachers and doesn't replace them. If you feel overwhelmed, a real person, like a teacher, a friend or a student support service, is the best next step.</p>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <div class="wrap">
+    <button role="tab" id="n-home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Now</button>
+    <button role="tab" id="n-ladder" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>Stuck</button>
+    <button role="tab" id="n-focus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Focus</button>
+    <button role="tab" id="n-course" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></svg>Course</button>
+    <button role="tab" id="n-me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Bahrawy</button>
+  </div>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- capabilities ---------- */
+let sample=null,tts=null,aiDead=false;
+async function initCaps(){
+  try{ if(window.claude&&claude.use){ sample=await claude.use("sample"); tts=await claude.use("tts"); } }catch(e){}
+  badge();
+}
+function badge(){
+  const b=$("#aiBadge");
+  if(sample&&!aiDead){b.className="badge";b.innerHTML="<b>●</b> Bahrawy's AI is ready";}
+  else{b.className="badge off";b.innerHTML="<b>●</b> Offline mode: basic hints only";}
+}
+initCaps();
+
+/* ---------- persona ---------- */
+const TRAITS=[["warm","Warm"],["funny","Funny"],["calm","Calm"],["direct","Direct"],["cheerful","Cheerful"],["curious","Curious"],["patient","Patient"],["storyteller","Loves examples"]];
+const DEF={name:"",lang:"auto",traits:["warm","funny","patient"],egypt:true,about:"I talk like a kind teacher who has all the time in the world. Short sentences, light humor, never scolding, and I celebrate every tiny win."};
+let P=Object.assign({},DEF,LS.get("bahrawy.persona",{}));
+function renderPersonaForm(){
+  $("#pName").value=P.name;$("#pLang").value=P.lang;$("#pEg").checked=P.egypt;$("#pAbout").value=P.about;
+  const box=$("#traits");box.innerHTML="";
+  TRAITS.forEach(([k,l])=>{
+    const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=l;
+    b.setAttribute("aria-pressed",P.traits.includes(k));
+    b.onclick=()=>{const on=!P.traits.includes(k);P.traits=on?[...P.traits,k]:P.traits.filter(x=>x!==k);b.setAttribute("aria-pressed",on)};
+    box.appendChild(b);
+  });
+}
+function savePersona(){
+  P.name=$("#pName").value.trim();P.lang=$("#pLang").value;P.egypt=$("#pEg").checked;P.about=$("#pAbout").value.trim()||DEF.about;
+  LS.set("bahrawy.persona",P);
+}
+const LANGN={en:"English",fr:"French",ar:"Arabic"};
+function sys(){
+  const lang=P.lang==="auto"?"the language the student writes in (default English)":LANGN[P.lang];
+  return `You are Bahrawy, a friendly study partner for university students who have ADHD or similar difficulties with focus, starting tasks and organisation.
+YOUR PERSONALITY: ${P.about} Traits: ${P.traits.join(", ")||"warm"}.${P.egypt?" You may drop one light Egyptian Arabic word now and then (yalla, tamam, ya basha), at most one per message.":""}${P.name?` The student's name is ${P.name}; use it sparingly.`:""}
+HOW YOU HELP: keep every reply short (under 60 words unless told otherwise), one idea at a time, one question at a time, plain words, no walls of text. Never shame or scold. Celebrate small steps. Never give the final answer to an exercise and never complete the key computation for the student: if they ask for the answer, kindly say no and offer the next smaller step instead. You are a complement to teachers, not a replacement. No markdown headings or bullet lists; plain sentences.
+LANGUAGE: reply in ${lang}.`;
+}
+async function ask(prompt,{tier="quick",ms=15000}={}){
+  if(!sample||aiDead) throw {code:"unavailable"};
+  try{
+    const r=await Promise.race([
+      sample([{role:"user",content:sys()+"\n\n"+prompt}],{modelTier:tier,cache:false}),
+      new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))
+    ]);
+    const t=(r&&r.text||"").trim(); if(!t) throw {code:"empty"}; return t;
+  }catch(e){
+    if(e&&(e.code==="not_granted")){aiDead=true;badge();}
+    throw e;
+  }
+}
+function parseJSON(t){const m=t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
+
+/* ---------- offline phrases (fallbacks) ---------- */
+const L={
+ en:{
+  nudge:(n,s)=>`Still with step ${n}: "${s}"? Tap when you're ready.`,
+  nudgeS:(n,t)=>`You were on step ${n} of ${t}.`,
+  micro:s=>`Tiny next move, under two minutes: write one line about "${s}". What is the first thing you need to know to start it?`,
+  microS:t=>`One tiny move on ${t}. Ready?`,
+  stuck:s=>`Stuck is part of learning, not a failure. Let's shrink it: what is the smallest piece of "${s}" you can say out loud? I can give you a hint if you want.`,
+  distracted:s=>`No worries, brains wander. Welcome back. One tiny action: re-read "${s}" once, then tap "In progress".`,
+  progress:n=>`Nice. Step ${n} in progress. I'm here.`,
+  done:n=>`Step ${n} done. That's a real win.`,
+  finished:"You finished your session. Take a proper break, you earned it.",
+  waiting:"No problem. I'll wait here quietly. Tap when you're ready to go on.",
+  hello:"Salam! I'm Bahrawy. We'll take this one small step at a time.",
+  h1:"Before anything else: what is the exercise asking you to find, and what do you already know? Say it in your own words.",
+  h2:"A reminder of the idea: look for the rule or definition in your course that matches this exercise. Write it in one line, using a different, simple example.",
+  h3:"Look only at the very first step you're unsure about. Write just that one line, and ignore everything after it.",
+  check:"Thanks for showing me your work. Read your last line out loud. Which part are you least sure about? Start right there.",
+  quick:"In one sentence: what is the very next thing you will do, and why?",
+  fb:"Thanks for answering. You're thinking about it, and that's what counts. Try the next small step now.",
+  break:"Break time. Water, stretch, look out of the window. I'll call you back soon.",
+  breakEnd:"Break's over. Ready for one small step?",
+  splits:["Open the material and read the first part","Write down what I already know","Try the first small step"],
+ },
+ fr:{
+  nudge:(n,s)=>`Toujours sur l'étape ${n} : « ${s} » ? Touche quand tu es prêt(e).`,
+  nudgeS:(n,t)=>`Tu étais à l'étape ${n} de : ${t}.`,
+  micro:s=>`Un tout petit pas, moins de deux minutes : écris une ligne sur « ${s} ». Que dois-tu savoir en premier pour commencer ?`,
+  microS:t=>`Un petit pas sur ${t}. Prêt(e) ?`,
+  stuck:s=>`Être bloqué(e) fait partie de l'apprentissage. Réduisons : quelle est la plus petite partie de « ${s} » que tu peux dire à voix haute ? Je peux te donner un indice.`,
+  distracted:s=>`Pas de souci, l'esprit voyage. Bon retour. Une action : relis « ${s} » une fois, puis touche « En cours ».`,
+  progress:n=>`Bien. Étape ${n} en cours. Je suis là.`,
+  done:n=>`Étape ${n} terminée. Belle victoire.`,
+  finished:"Séance terminée. Fais une vraie pause, tu l'as méritée.",
+  waiting:"Pas de souci. J'attends ici tranquillement. Touche quand tu veux reprendre.",
+  hello:"Salam ! Je suis Bahrawy. On avance petit à petit.",
+  h1:"D'abord : que demande l'exercice de trouver, et que sais-tu déjà ? Dis-le avec tes mots.",
+  h2:"Un rappel : cherche dans ton cours la règle ou la définition qui correspond. Écris-la en une ligne avec un exemple simple et différent.",
+  h3:"Regarde seulement la première étape où tu hésites. Écris juste cette ligne, et ignore la suite.",
+  check:"Merci de me montrer ton travail. Relis ta dernière ligne à voix haute. Quelle partie te semble la moins sûre ? Commence par là.",
+  quick:"En une phrase : quelle est la toute prochaine chose que tu vas faire, et pourquoi ?",
+  fb:"Merci pour ta réponse. Tu réfléchis, c'est ce qui compte. Essaie le prochain petit pas.",
+  break:"C'est la pause. De l'eau, un étirement, un regard par la fenêtre.",
+  breakEnd:"Fin de pause. Prêt(e) pour un petit pas ?",
+  splits:["Ouvrir le cours et lire la première partie","Noter ce que je sais déjà","Essayer le premier petit pas"],
+ },
+ ar:{
+  nudge:(n,s)=>`لسه على الخطوة ${n}: "${s}"؟ اضغط لما تكون جاهز.`,
+  nudgeS:(n,t)=>`كنت في الخطوة ${n} من: ${t}.`,
+  micro:s=>`خطوة صغيرة جدًا، أقل من دقيقتين: اكتب سطر واحد عن "${s}". إيه أول حاجة محتاج تعرفها عشان تبدأ؟`,
+  microS:t=>`خطوة صغيرة في ${t}. جاهز؟`,
+  stuck:s=>`التعثر جزء من التعلم. خلينا نصغّرها: إيه أصغر جزء من "${s}" تقدر تقوله بصوت عالي؟ لو عايز أديك تلميحة قولي.`,
+  distracted:s=>`ولا يهمك، الذهن بيشرد. حمدلله على السلامة. خطوة واحدة: اقرأ "${s}" مرة، وبعدين اضغط "شغّال".`,
+  progress:n=>`حلو. الخطوة ${n} شغّالة. أنا معاك.`,
+  done:n=>`الخطوة ${n} خلصت. إنجاز حقيقي.`,
+  finished:"خلّصت الجلسة. خد استراحة بجد، تستاهل.",
+  waiting:"ولا يهمك. هستناك هنا. اضغط لما تكون جاهز.",
+  hello:"سلام! أنا بحراوي. هنمشي خطوة خطوة.",
+  h1:"الأول: التمرين عايزك تلاقي إيه، وإيه اللي تعرفه فعلًا؟ قولها بكلامك.",
+  h2:"تذكير بالفكرة: دوّر في المنهج على القاعدة أو التعريف المناسب. اكتبه في سطر واحد بمثال بسيط مختلف.",
+  h3:"بص على أول خطوة مش متأكد منها بس. اكتب سطر واحد بس، وسيب الباقي.",
+  check:"شكرًا إنك وريتني شغلك. اقرأ آخر سطر بصوت عالي. أنهي جزء مش متأكد منه؟ ابدأ منه.",
+  quick:"في جملة واحدة: إيه أول حاجة هتعملها دلوقتي، وليه؟",
+  fb:"شكرًا على إجابتك. إنت بتفكر وده المهم. جرّب الخطوة الصغيرة الجاية.",
+  break:"وقت الراحة. مية، تمدد، بص من الشباك.",
+  breakEnd:"خلصت الراحة. جاهز لخطوة صغيرة؟",
+  splits:["افتح المادة واقرأ أول جزء","اكتب اللي أعرفه","جرّب أول خطوة صغيرة"],
+ }
+};
+const T=()=>L[P.lang==="auto"?"en":P.lang]||L.en;
+
+/* ---------- demo content (fictitious) ---------- */
+const DEMO_EX="Solve for x: 2x + 5 = 17";
+const DEMO_CON="What is the slope of a line?";
+const CANNED={
+ [DEMO_EX]:["What is being done to x in this equation? Say it in your own words. Just that, nothing more.",
+   "Reminder: to undo an operation, do the opposite on both sides. The equation stays balanced, like a see-saw. Example with other numbers: x + 3 = 10 means subtract 3 from both sides.",
+   "Look at your first move only. Which number is farthest from x: the one added, or the one multiplying? Undo that one first and write just that line."],
+ [DEMO_CON]:["Picture walking along a line from left to right. Are you going up, down, or staying flat? How steep does it feel?",
+   "Reminder: slope tells you how much y changes when x goes up by 1. Some people remember it as rise over run.",
+   "Pick two points on a line you like. Write how far you moved up and how far you moved across. Just those two numbers."]
+};
+
+/* ---------- sound (quiet, optional) ---------- */
+let soundOn=false,ac=null;
+function setSound(on){
+  soundOn=on;$("#soundBtn").setAttribute("aria-pressed",on);
+  $("#soundTxt").textContent=on?"Sound on":"Sound off";
+}
+function chime(){
+  try{
+    if(!ac) ac=new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==="suspended") ac.resume();
+    const t0=ac.currentTime;
+    [[659.25,0],[880,0.22]].forEach(([f,d])=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+d);g.gain.exponentialRampToValueAtTime(0.05,t0+d+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.9);
+      o.connect(g).connect(ac.destination);o.start(t0+d);o.stop(t0+d+1);
+    });
+  }catch(e){}
+}
+async function speakNow(text){
+  try{
+    if(tts){await tts.speak(text,{rate:0.95});}
+    else if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(text);u.volume=.6;u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u);}
+  }catch(e){}
+}
+function sound(text){ if(!soundOn) return; chime(); if(text) setTimeout(()=>speakNow(text),700); }
+$("#soundBtn").onclick=()=>{setSound(!soundOn); if(soundOn){chime();setTimeout(()=>speakNow("Sound is on. I'll keep it quiet."),700);}};
+$("#testSound").onclick=()=>{const was=soundOn;setSound(true);chime();setTimeout(()=>speakNow(P.name?`Hi ${P.name}, this is Bahrawy.`:"Hi, this is Bahrawy."),700);if(!was)setTimeout(()=>{},0);};
+
+/* ---------- ui helpers ---------- */
+function bubble(feed,text,{tag,cls,speak,acts,scroll=true}={}){
+  const m=document.createElement("div");m.className="msg";
+  const av=document.createElementNS("http://www.w3.org/2000/svg","svg");av.setAttribute("class","av");av.setAttribute("viewBox","0 0 64 64");
+  av.innerHTML='<use href="#face"/>';
+  const b=document.createElement("div");b.className="bubble "+(cls||"");
+  if(tag){const t=document.createElement("span");t.className="tag";t.textContent=tag;b.appendChild(t);}
+  const p=document.createElement("span");p.textContent=text;p.dir="auto";b.appendChild(p);
+  if(speak!==false){const s=document.createElement("button");s.className="spk";s.title="Listen";s.setAttribute("aria-label","Listen to this");s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>';s.firstChild.style.cssText="width:18px;height:18px";s.onclick=()=>speakNow(text);b.appendChild(s);}
+  if(acts&&acts.length){const d=document.createElement("div");d.className="acts";acts.forEach(([l,c,f])=>{const x=document.createElement("button");x.className="btn "+(c||"soft");x.textContent=l;x.onclick=()=>{f(x);};d.appendChild(x);});b.appendChild(d);}
+  m.append(av,b);feed.appendChild(m);
+  if(scroll) m.scrollIntoView({behavior:"smooth",block:"nearest"});
+  return {m,b,p};
+}
+function mine(feed,text){const d=document.createElement("div");d.className="mine";d.textContent=text;d.dir="auto";feed.appendChild(d);d.scrollIntoView({behavior:"smooth",block:"nearest"});}
+function thinking(feed){
+  const m=document.createElement("div");m.className="msg";
+  m.innerHTML='<svg class="av" viewBox="0 0 64 64"><use href="#face"/></svg><div class="bubble"><span class="dots"><span></span><span></span><span></span></span></div>';
+  feed.appendChild(m);m.scrollIntoView({behavior:"smooth",block:"nearest"});return m;
+}
+function showTab(id){
+  ["home","ladder","focus","course","me"].forEach(k=>{$("#tab-"+k).hidden=k!==id;$("#n-"+k).setAttribute("aria-selected",k===id);});
+  if(id==="home"&&window.renderHome)renderHome();
+  window.scrollTo({top:0});
+}
+["home","ladder","focus","course","me"].forEach(k=>$("#n-"+k).onclick=()=>showTab(k));
+
+/* ============================================================
+   HINT LADDER
+   ============================================================ */
+let LD={ex:"",att:"",hints:[],level:0,busy:false,q:""};
+const lf=$("#ladderFeed");
+function rungs(){[1,2,3].forEach(i=>$("#r"+i).classList.toggle("on",LD.level>=i));$("#nextHint").disabled=LD.level>=3||LD.busy;$("#nextHint").textContent=LD.level===0?"First hint":LD.level>=3?"Hints used up":"Another hint";}
+function resetLadder(keepInputs){
+  LD={ex:"",att:"",hints:[],level:0,busy:false,q:""};lf.innerHTML="";$("#answerBox").hidden=true;$("#ladderArea").hidden=true;
+  if(!keepInputs){$("#ex").value="";$("#att").value="";}
+}
+async function giveHint(level){
+  if(LD.busy) return; LD.busy=true;rungs();
+  const th=thinking(lf);
+  const tags={1:"A question to think about",2:"A reminder of the idea",3:"A hint on your exact step"};
+  const prior=LD.hints.map((h,i)=>`Hint ${i+1}: ${h}`).join("\n")||"(none yet)";
+  const ctx=`Exercise or concept: """${LD.ex}"""\nWhat the student tried so far: """${LD.att||"(nothing yet)"}"""\nHints already given:\n${prior}`;
+  const asks={
+   1:"Give ONE guiding question (max 2 sentences) that helps the student notice what is being asked and what they already know. Do not name the method. Do not give any part of the answer.",
+   2:"Give a short reminder of the key concept or rule behind this (2 to 3 sentences). If you use an example, use DIFFERENT numbers than the student's. Do not solve the student's exercise or state its answer.",
+   3:"The student is stuck on a specific step. If they wrote an attempt, find the exact point where their reasoning stops or goes wrong, name what they did right first, then hint ONLY at that step without doing it for them. If there is no attempt, hint at the very first step only. Never state the final answer or the result of the step. Max 3 sentences. Do not repeat earlier hints."
+  };
+  let text;
+  try{ text=await ask(ctx+"\n\nTASK: "+asks[level]+"\nReply with the hint only.",{tier:level===3?"default":"quick"}); }
+  catch(e){ text=(CANNED[LD.ex]&&CANNED[LD.ex][level-1])||T()["h"+level]; }
+  th.remove();
+  LD.hints.push(text);LD.level=level;LD.busy=false;
+  const acts=[];
+  const hb=bubble(lf,text,{tag:`Rung ${level} · ${tags[level]}`,cls:"l"+level,acts});
+  attachSimplify(hb.p,hb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nWhat the student tried so far: """${LD.att||"(nothing yet)"}"""`});
+  if(level===3){const d=document.createElement("div");d.className="hint-end";d.textContent="That's the last rung. Try the step yourself, then tap “Check my thinking” and show me what you wrote.";lf.appendChild(d);}
+  rungs();
+}
+function startLadder(){
+  const ex=$("#ex").value.trim();
+  if(!ex){$("#ex").focus();return;}
+  resetLadder(true);
+  LD.ex=ex;LD.att=$("#att").value.trim();
+  $("#ladderArea").hidden=false;rungs();
+  bubble(lf,(P.name?`${P.name}, `:"")+T().hello,{speak:false});
+  giveHint(1);
+  $("#ladderArea").scrollIntoView({behavior:"smooth"});
+}
+$("#startLadder").onclick=startLadder;
+$("#nextHint").onclick=()=>{LD.att=$("#att").value.trim()||LD.att;giveHint(Math.min(LD.level+1,3));};
+$("#demoEx").onclick=()=>{$("#ex").value=DEMO_EX;$("#att").value="";startLadder();};
+$("#demoCon").onclick=()=>{$("#ex").value=DEMO_CON;$("#att").value="";startLadder();};
+$("#resetLadder").onclick=()=>{resetLadder(false);window.scrollTo({top:0,behavior:"smooth"});};
+
+$("#checkWork").onclick=async()=>{
+  if(LD.busy) return;
+  const att=$("#att").value.trim();
+  if(!att){$("#att").focus();$("#att").placeholder="Write what you tried here first, then tap Check my thinking.";$("#att").scrollIntoView({behavior:"smooth",block:"center"});return;}
+  LD.att=att;LD.busy=true;rungs();mine(lf,att);const th=thinking(lf);
+  let text;
+  try{
+    text=await ask(`Exercise or concept: """${LD.ex}"""\nStudent's attempt: """${att}"""\nHints given so far: ${LD.hints.join(" | ")||"none"}\n\nTASK: Analyse the attempt. First say, in one short sentence, what is right. Then find the exact point where the reasoning stops or goes wrong and give ONE hint on that point only, without fixing it for them and without stating the final answer. If everything so far is correct, say so and tell them what the next small step is, without doing it. Max 4 sentences.`,{tier:"default"});
+  }catch(e){ text=T().check; }
+  th.remove();LD.busy=false;rungs();
+  const cb=bubble(lf,text,{tag:"Looking at your thinking",cls:"l3"});awardStar("reflect");
+  attachSimplify(cb.p,cb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nStudent's attempt: """${att}"""`});
+};
+
+$("#quickQ").onclick=async()=>{
+  if(LD.busy) return;LD.busy=true;rungs();const th=thinking(lf);
+  let text;
+  try{
+    text=await ask(`Exercise or concept: """${LD.ex}"""\nStudent's attempt: """${LD.att||"(none)"}"""\n\nTASK: Write ONE short comprehension question about the current step or the key idea, to check the student really understands it (not just copied it). One sentence, no answer, no hint.`);
+  }catch(e){ text=(LD.ex===DEMO_EX)?"In your own words: why do we do the same thing to both sides of an equation?":(LD.ex===DEMO_CON?"In your own words: if the slope is bigger, what is different about the line?":T().quick); }
+  th.remove();LD.busy=false;LD.q=text;rungs();
+  bubble(lf,text,{tag:"Quick check",cls:"ok"});
+  $("#answerBox").hidden=false;$("#ans").value="";$("#ans").focus();
+};
+$("#sendAns").onclick=async()=>{
+  const a=$("#ans").value.trim();if(!a||LD.busy) return;
+  LD.busy=true;rungs();mine(lf,a);$("#answerBox").hidden=true;const th=thinking(lf);
+  let text;
+  try{
+    text=await ask(`Exercise or concept: """${LD.ex}"""\nQuestion asked: """${LD.q}"""\nStudent's answer: """${a}"""\n\nTASK: React to the answer in 2 to 3 sentences. Say what is right. If something is off, correct it gently with a nudge, not a lecture. Do not solve their exercise. End by encouraging the next small step.`);
+  }catch(e){ text=T().fb; }
+  th.remove();LD.busy=false;rungs();
+  const fbb=bubble(lf,text,{tag:"Feedback",cls:"ok"});
+  attachSimplify(fbb.p,fbb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nQuestion asked: """${LD.q}"""\nStudent's answer: """${a}"""`});
+};
+
+/* ============================================================
+   FOCUS SESSION
+   ============================================================ */
+let S=null,timer=null;
+const rf=$("#runFeed");
+const RING=351.86;
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
+
+function stepText(){return S.steps[S.cur]||S.task;}
+function drawSteps(){
+  const ul=$("#stepList");ul.innerHTML="";
+  S.steps.forEach((s,i)=>{
+    const li=document.createElement("li");li.className=i<S.cur?"done":i===S.cur?"cur":"";
+    const n=document.createElement("span");n.className="n";n.textContent=i<S.cur?"✓":i+1;
+    const t=document.createElement("span");t.textContent=s;t.dir="auto";
+    li.append(n,t);ul.appendChild(li);
+  });
+  $("#runStep").textContent=S.steps.length?`Step ${Math.min(S.cur+1,S.steps.length)} of ${S.steps.length}`:"One step: the whole task";
+}
+function draw(){
+  const left=S.phase==="break"?S.breakLeft:S.dur-S.elapsed;
+  const frac=S.phase==="break"?1-(S.breakLeft/S.breakTotal):S.elapsed/S.dur;
+  $("#ringFg").style.strokeDashoffset=String(RING*(1-Math.min(1,frac)));
+  {const rg=$(".ring");rg.style.setProperty("--g",String(Math.max(0,1-Math.min(1,frac))));rg.classList.toggle("brk",S.phase==="break");}
+  $("#clock").textContent=S.showClock?fmt(left):(S.phase==="break"?"Break":"Focus");
+  $("#clockSub").textContent=S.phase==="break"?"break":(S.showClock?"left":"focusing");
+  const st=$("#status");
+  if(S.phase==="done"){st.className="status";st.textContent="Finished";}
+  else if(S.phase==="break"){st.className="status";st.textContent="Short break";}
+  else if(S.phase==="waiting"){st.className="status wait";st.textContent="… Waiting for you";}
+  else if(S.paused){st.className="status pause";st.textContent="Timer paused";}
+  else if(!S.remOn){st.className="status pause";st.textContent="Reminders paused";}
+  else{st.className="status";st.textContent="Focusing";}
+  $("#bRem").textContent=S.remOn?"Pause reminders":"Resume reminders";
+  $("#bPause").textContent=S.paused?"Resume timer":"Pause timer";
+}
+function presence(){ if(S&&S.phase!=="done") S.unanswered=0; }
+document.addEventListener("pointerdown",presence,true);
+document.addEventListener("keydown",presence,true);
+
+function flash(msg){
+  const a=$("#alertBar");$("#alertTxt").textContent=msg;a.classList.remove("show");void a.offsetWidth;a.classList.add("show");
+  const old=document.title;document.title="Bahrawy has a note";setTimeout(()=>{document.title=old;},4000);
+  setTimeout(()=>a.classList.remove("show"),6000);
+}
+
+function startSession(){
+  const task=$("#task").value.trim();
+  if(!task){$("#task").focus();return;}
+  const steps=$("#stepsIn").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const dur=parseFloat($("#dur").value)*60000, every=Math.round(parseFloat($("#every").value)*60000);
+  S={task,steps,cur:0,dur,every,elapsed:0,paused:false,remOn:true,unanswered:0,nextAt:every,phase:"running",showClock:$("#showClock").checked,breakLeft:0,breakTotal:0,busy:false};
+  $("#setup").hidden=true;$("#run").hidden=false;rf.innerHTML="";
+  $("#runTask").textContent=task;drawSteps();draw();
+  bubble(rf,(P.name?`${P.name}, let's go.`:"Let's go.")+` One thing only: ${S.steps.length?`step 1, "${S.steps[0]}".`:`"${task}".`} I'll check in every ${every<60000?Math.round(every/1000)+" seconds":Math.round(every/60000)+" min"} and you can pause me any time.`,{speak:false});
+  sound(`Let's start: ${task}.`);
+  clearInterval(timer);timer=setInterval(tick,1000);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function tick(){
+  if(!S) return;
+  if(S.phase==="break"){S.breakLeft-=1000;if(S.breakLeft<=0){S.phase="running";S.nextAt=S.elapsed+S.every;S.unanswered=0;const t=T().breakEnd;bubble(rf,t,{});flash("Break's over");sound(t);}draw();return;}
+  if(S.phase!=="running"||S.paused){draw();return;}
+  S.elapsed+=1000;
+  if(S.elapsed>=S.dur){finishSession();return;}
+  if(S.remOn&&S.elapsed>=S.nextAt){S.nextAt=S.elapsed+S.every;firePrompt();}
+  draw();
+}
+
+async function note(kind){
+  const T_=T(),n=S.cur+1,step=stepText();
+  const fb={
+    nudge:{screen:T_.nudge(n,step),spoken:T_.nudgeS(n,S.task)},
+    micro:{screen:T_.micro(step),spoken:T_.microS(S.task)},
+    stuck:{screen:T_.stuck(step),spoken:""},
+    distracted:{screen:T_.distracted(step),spoken:""}
+  }[kind];
+  const base=`Task: "${S.task}". Current step ${n}${S.steps.length?" of "+S.steps.length:""}: "${step}". Minutes into the session: ${Math.round(S.elapsed/60000)}.`;
+  const asks={
+    nudge:`Write a light, warm reminder (1 to 2 short sentences) that names the task and the current step and invites the student to tap when ready. Also write a spoken line of at most 14 words, like "You were on step 2 of the equation exercise."`,
+    micro:`The student did not answer the last reminder. Write: one VERY small next action (under 2 minutes) and one concrete question about the CONTENT of the step (not about feelings). 2 to 3 short sentences. Also a spoken line of at most 14 words naming the task.`,
+    stuck:`The student says they are stuck. Normalise it in one short sentence, then shrink the step into the smallest piece they can do, and offer a hint. Max 3 sentences. Spoken line can be empty.`,
+    distracted:`The student says they got distracted. Welcome them back with no shame, give ONE tiny action to re-enter the step. Max 2 sentences. Spoken line can be empty.`
+  };
+  try{
+    const raw=await ask(base+"\nTASK: "+asks[kind]+`\nReturn ONLY JSON: {"screen":"...","spoken":"..."}`);
+    const j=parseJSON(raw);
+    if(j&&j.screen) return {screen:String(j.screen),spoken:String(j.spoken||"")};
+  }catch(e){}
+  return fb;
+}
+
+async function firePrompt(){
+  if(S.busy) return;
+  if(S.unanswered>=2){enterWaiting();return;}
+  S.busy=true;
+  S.unanswered++;
+  const kind=S.unanswered===1?"nudge":"micro";
+  const n=await note(kind);
+  S.busy=false;
+  if(!S||S.phase==="done") return;
+  const acts=kind==="nudge"
+    ?[["I'm here","",()=>{presence();ack();}]]
+    :[["Give me a hint","coral",()=>{presence();ack();hintFromSession();}],["Short break","warm",()=>{presence();ack();startBreak();}],["Keep going","mint",()=>{presence();ack();}]];
+  const b=bubble(rf,n.screen,{tag:kind==="nudge"?"Reminder":"A tiny next move",acts});
+  b.m.dataset.prompt="1";
+  flash(kind==="nudge"?"Reminder: "+S.task:"Tiny next move for you");
+  sound(n.spoken||T().nudgeS(S.cur+1,S.task));
+}
+function ack(){ if(!S) return; S.unanswered=0; document.querySelectorAll("#runFeed [data-prompt] .acts button").forEach(b=>b.disabled=true); }
+function enterWaiting(){
+  S.phase="waiting";const t=T().waiting;
+  bubble(rf,t,{tag:"Pausing for now",acts:[["I'm back","",(x)=>{S.phase="running";S.unanswered=0;S.nextAt=S.elapsed+S.every;x.disabled=true;draw();bubble(rf,"Welcome back. Pick up where you left off: "+stepText(),{speak:false});}]]});
+  flash("I'm waiting for you. No rush.");sound(t);draw();
+}
+function startBreak(){
+  S.phase="break";S.breakTotal=S.breakLeft=3*60000;if(S.every<60000){S.breakTotal=S.breakLeft=30000;}
+  const t=T().break;bubble(rf,t,{});sound(t);draw();
+}
+function hintFromSession(){
+  $("#ex").value=`${S.task}: ${stepText()}`;$("#att").value="";
+  showTab("ladder");startLadder();
+}
+
+async function userNote(kind){
+  if(!S||S.busy||S.phase==="done") return;
+  presence();ack();S.busy=true;
+  const th=thinking(rf);
+  const n=await note(kind);
+  th.remove();S.busy=false;
+  const nb=bubble(rf,n.screen,{tag:kind==="stuck"?"Let's shrink it":"Welcome back",acts:[
+    ["Give me a hint","coral",()=>hintFromSession()],
+    ["Short break","warm",()=>startBreak()],
+    ["I'll keep going","mint",()=>{}]
+  ]});
+  if(kind==="stuck")attachSimplify(nb.p,nb.b,{ctx:`The student is stuck on a step of their task. Task: "${S.task}". Step: "${stepText()}".`});
+}
+$("#bStuck").onclick=()=>userNote("stuck");
+$("#bDist").onclick=()=>userNote("distracted");
+$("#bProg").onclick=()=>{if(!S)return;presence();ack();const t=T().progress(S.cur+1);bubble(rf,t,{});sound(null);};
+$("#bDone").onclick=()=>{
+  if(!S||S.phase==="done") return;presence();ack();
+  const n=S.cur+1,last=S.steps.length===0||S.cur>=S.steps.length-1;
+  bubble(rf,T().done(n),{cls:"ok"});awardStar("step");
+  if(last){finishSession();return;}
+  S.cur++;S.nextAt=S.elapsed+S.every;drawSteps();draw();
+  bubble(rf,`Next, small and simple: step ${S.cur+1}, "${stepText()}".`,{speak:false});
+};
+$("#bRem").onclick=()=>{if(!S)return;S.remOn=!S.remOn;if(S.remOn){S.nextAt=S.elapsed+S.every;S.unanswered=0;}draw();};
+$("#bPause").onclick=()=>{if(!S)return;S.paused=!S.paused;draw();};
+$("#bStop").onclick=()=>{if(!S)return;finishSession(true);};
+function finishSession(early){
+  clearInterval(timer);S.phase="done";draw();if(!early)awardStar("session");
+  const t=early?"Session ended. Whatever you did counts. Be kind to yourself.":T().finished;
+  bubble(rf,t,{cls:"ok",tag:"Done",acts:[["New session","",()=>{S=null;$("#run").hidden=true;$("#setup").hidden=false;window.scrollTo({top:0});}]]});
+  flash("Session finished");sound(t);
+}
+
+$("#startSess").onclick=startSession;
+$("#splitBtn").onclick=async(e)=>{
+  const task=$("#task").value.trim();if(!task){$("#task").focus();return;}
+  const b=e.currentTarget;b.disabled=true;const old=b.textContent;b.textContent="Thinking…";
+  try{
+    const raw=await ask(`The student wants to work on: """${task}"""\nTASK: Split this into 3 to 5 tiny concrete steps, each doable in under 10 minutes, each starting with a verb. Return ONLY the steps, one per line, no numbering, no extra text.`,{tier:"quick"});
+    const lines=raw.split("\n").map(s=>s.replace(/^[\s\-\*\d\.\)]+/,"").trim()).filter(Boolean).slice(0,6);
+    $("#stepsIn").value=lines.join("\n");
+  }catch(err){ $("#stepsIn").value=T().splits.join("\n"); }
+  b.disabled=false;b.textContent=old;
+};
+
+/* ============================================================
+   ME TAB
+   ============================================================ */
+$("#saveMe").onclick=()=>{savePersona();bubble($("#meFeed"),"Saved. I'll sound like this from now on.",{speak:false});};
+$("#sayHi").onclick=async()=>{
+  savePersona();const f=$("#meFeed");f.innerHTML="";const th=thinking(f);
+  let t;
+  try{ t=await ask("TASK: Say hello to the student in 2 short sentences, in your personality, and invite them to pick one small thing to start with. No questions beyond that."); }
+  catch(e){ t=T().hello; }
+  th.remove();bubble(f,t);sound(t);
+};
+
+/* ============================================================
+   COURSE: upload, understand, flashcards, quizzes, exam prep
+   ============================================================ */
+function h(tag,props={},...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e[k]=v;else e.setAttribute(k,v);
+  }
+  kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)));});
+  return e;
+}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const ask2=(p,o)=>ask(p+"\nIMPORTANT: for this task follow exactly the requested output format. The 60-word limit does not apply, and giving answers inside the requested fields is allowed.",o);
+function parseArr(t){const m=t.match(/\[[\s\S]*\]/);if(!m)return null;try{const a=JSON.parse(m[0]);return Array.isArray(a)?a:null}catch(e){return null}}
+
+
+/* ============================================================
+   NEW: simplify button + "what I learned" (recall)
+   ============================================================ */
+const SIMP_LABEL={ar:"شعبولي",en:"Break it down for me",fr:"Décompose-moi ça"};
+const R={
+ en:{
+  recallLead:"Write what you remember from a lecture, in your own words. A list or a few sentences is fine. I'll compare it with your own lecture and show you what is solid and what is still missing.",
+  recallWhich:"Which lecture or section is this about?",
+  recallSel:n=>`The sections I selected (${n})`,recallLecs:"Lectures and exercises",recallSecs:"Single sections",
+  recallBox:"What I remember",recallPh:"Write it in your own words. No peeking at the slides.",
+  recallGo:"Compare with my lecture",
+  recallShort:"Give me a little more to work with: a few lines about what you remember, even if you're not sure. Try again whenever you like.",
+  recallNoMat:"I can't find the content of that lecture. Please upload it first, then come back.",recallUpload:"Go to upload",
+  recallFail:"I couldn't compare this time. Your text is still here. Try again in a moment.",
+  recallLong:"This lecture is long, so I compared your text with its main parts.",
+  rRight:"What you got right",rOff:"What was slightly off",rMissed:"What you missed",rNext:"Next step",
+  rNoneRight:"Nothing matched the lecture yet, and that's okay. Start with the first point below.",
+  rNoneOff:"Nothing looked off. Nice.",rNoneMissed:"I didn't spot anything important missing. Strong round.",
+  rCards:"Make flashcards from the gaps",rQuiz:"Quiz me on what I missed",rAgain:"Write another round",
+  simLevel:n=>`Simpler: level ${n} of 3`,simBack:"Back to the original",simAsk:"Ask a teacher or classmate",simBreak:"Take a short break",
+  simWorking:"Simplifying…",simFail:"I can't simplify this right now. Here it is in shorter lines instead.",
+  simMax:"That's as simple as I can make it. From here, a person can help you more.",
+  simAskNote:"Good idea. Someone who teaches this can see in seconds what is blocking you. Send them this:",
+  simCopy:"Copy message",simCopied:"Copied",
+  simMsg:t=>`Hi, could you help me with this? I tried breaking it down three times and I'm still stuck on: "${t}". What I understand so far: ... What I don't get: ...`,
+  simBreakToast:"Break started"
+ },
+ fr:{
+  recallLead:"Écris ce dont tu te souviens d'un cours, avec tes mots. Une liste ou quelques phrases suffisent. Je compare avec ton propre cours et je te montre ce qui est solide et ce qui manque encore.",
+  recallWhich:"Sur quel cours ou quelle section ?",
+  recallSel:n=>`Les sections que j'ai choisies (${n})`,recallLecs:"Cours et exercices",recallSecs:"Sections seules",
+  recallBox:"Ce dont je me souviens",recallPh:"Écris avec tes mots. Sans regarder les diapos.",
+  recallGo:"Comparer avec mon cours",
+  recallShort:"Donne-moi un peu plus de matière : quelques lignes sur ce dont tu te souviens, même si tu n'es pas sûr(e). Réessaie quand tu veux.",
+  recallNoMat:"Je ne trouve pas le contenu de ce cours. Ajoute-le d'abord, puis reviens.",recallUpload:"Aller à l'ajout",
+  recallFail:"Je n'ai pas pu comparer cette fois. Ton texte est toujours là. Réessaie dans un instant.",
+  recallLong:"Ce cours est long, donc j'ai comparé ton texte avec ses parties principales.",
+  rRight:"Ce que tu as juste",rOff:"Ce qui était un peu à côté",rMissed:"Ce qui manque",rNext:"Prochaine étape",
+  rNoneRight:"Rien ne correspond encore au cours, et ce n'est pas grave. Commence par le premier point ci-dessous.",
+  rNoneOff:"Rien ne semblait à côté. Bien.",rNoneMissed:"Je n'ai rien vu d'important qui manque. Belle manche.",
+  rCards:"Faire des fiches avec les lacunes",rQuiz:"Interroge-moi sur ce qui m'a échappé",rAgain:"Écrire une autre manche",
+  simLevel:n=>`Plus simple : niveau ${n} sur 3`,simBack:"Revenir à l'original",simAsk:"Demander à un prof ou un camarade",simBreak:"Faire une courte pause",
+  simWorking:"Je simplifie…",simFail:"Je ne peux pas simplifier ça pour l'instant. Voici la même chose en lignes plus courtes.",
+  simMax:"C'est le plus simple que je puisse faire. À partir d'ici, une personne peut mieux t'aider.",
+  simAskNote:"Bonne idée. Quelqu'un qui enseigne ça voit en quelques secondes ce qui te bloque. Envoie-lui ceci :",
+  simCopy:"Copier le message",simCopied:"Copié",
+  simMsg:t=>`Bonjour, peux-tu m'aider ? J'ai essayé de le décomposer trois fois et je bloque encore sur : « ${t} ». Ce que j'ai compris : ... Ce que je ne comprends pas : ...`,
+  simBreakToast:"Pause lancée"
+ },
+ ar:{
+  recallLead:"اكتب اللي فاكره من المحاضرة بكلامك إنت. نقط أو كام جملة كفاية. هقارنه بالمحاضرة بتاعتك وأقولك إيه الثابت وإيه لسه ناقص.",
+  recallWhich:"ده عن أنهي محاضرة أو جزء؟",
+  recallSel:n=>`الأجزاء اللي اخترتها (${n})`,recallLecs:"المحاضرات والتمارين",recallSecs:"أجزاء فردية",
+  recallBox:"اللي فاكره",recallPh:"اكتبها بكلامك. من غير ما تبص على الشرائح.",
+  recallGo:"قارن بالمحاضرة",
+  recallShort:"اديني شوية كمان أشتغل عليهم: كام سطر عن اللي فاكره، حتى لو مش متأكد. جرّب تاني وقت ما تحب.",
+  recallNoMat:"مش لاقي محتوى المحاضرة دي. ارفعها الأول وبعدين ارجع.",recallUpload:"روح للرفع",
+  recallFail:"معرفتش أقارن المرة دي. كلامك لسه موجود. جرّب تاني بعد شوية.",
+  recallLong:"المحاضرة دي طويلة، فقارنت كلامك بأهم أجزائها.",
+  rRight:"اللي جبته صح",rOff:"اللي كان بعيد شوية",rMissed:"اللي فاتك",rNext:"الخطوة الجاية",
+  rNoneRight:"لسه مفيش حاجة طابقت المحاضرة، وده عادي. ابدأ بأول نقطة تحت.",
+  rNoneOff:"مفيش حاجة طلعت غلط. حلو.",rNoneMissed:"مشفتش حاجة مهمة ناقصة. جولة قوية.",
+  rCards:"اعمل كروت من النواقص",rQuiz:"اختبرني في اللي فاتني",rAgain:"اكتب جولة تانية",
+  simLevel:n=>`أبسط: مستوى ${n} من 3`,simBack:"ارجع للأصل",simAsk:"اسأل مدرس أو زميل",simBreak:"خد استراحة قصيرة",
+  simWorking:"ببسّط…",simFail:"مش قادر أبسّطها دلوقتي. دي نفسها في سطور أقصر.",
+  simMax:"ده أبسط ما أقدر أوصله. من هنا إنسان يقدر يساعدك أكتر.",
+  simAskNote:"فكرة حلوة. اللي بيدرّس الحاجة دي بيشوف في ثواني إيه اللي واقف قدامك. ابعتله ده:",
+  simCopy:"انسخ الرسالة",simCopied:"اتنسخت",
+  simMsg:t=>`أهلاً، ممكن تساعدني في ده؟ جرّبت أبسّطه تلات مرات ولسه واقف عند: "${t}". اللي فهمته لحد دلوقتي: ... واللي مش فاهمه: ...`,
+  simBreakToast:"بدأت الاستراحة"
+ }
+};
+/* language of a piece of text: the app language if it is set, otherwise guessed from the text itself */
+function detectLang(t){
+  t=String(t||"");
+  const ar=(t.match(/[؀-ۿ]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length;
+  if(ar>0&&ar>=lat)return "ar";
+  const fr=(t.toLowerCase().match(/\b(le|la|les|des|une|est|et|que|pour|dans|qui|pas|sont|avec|ce|cette|du|au|aux|vous|nous|je|tu|il|elle|mon|ma|mes)\b/g)||[]).length+(t.match(/[éèêàçùôî]/gi)||[]).length*0.5;
+  return fr>=3?"fr":"en";
+}
+const langFor=t=>P.lang==="auto"?detectLang(t):(R[P.lang]?P.lang:"en");
+
+/* --- Simplify: rewrites one explanation, up to 3 levels, then offers a person or a break --- */
+function attachSimplify(el,host,opts={}){
+  if(!el||!host)return;
+  const st={level:0,saved:false,origNodes:null,origText:"",curText:"",view:null,note:"",busy:false,ask:false};
+  const row=h("div",{class:"simrow","aria-live":"polite"});
+  host.appendChild(row);
+  const askBox=h("div",{class:"simask",hidden:""});host.appendChild(askBox);
+  const plain=()=>(opts.text?opts.text():el.textContent||"").trim();
+  const icon=()=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML='<path d="M4 7h16M4 12h10M4 17h6"/>';return s;};
+  const lg=()=>langFor(st.saved?st.origText:plain());
+  const setText=t=>{ // keep the Listen button in step with what is on screen
+    const sp=host.querySelector(".spk");if(sp)sp.onclick=()=>speakNow(t);
+  };
+  function sentences(t){return t.replace(/\s+/g," ").split(/(?<=[.!?؟])\s+/).map(x=>x.trim()).filter(Boolean).join("\n");}
+  function restore(){
+    if(st.saved&&st.view&&el.contains(st.view))el.replaceChildren(...st.origNodes);
+    st.level=0;st.saved=false;st.note="";st.ask=false;askBox.hidden=true;setText(st.origText);draw();
+  }
+  function draw(){
+    const r=R[lg()],lab=SIMP_LABEL[lg()];
+    row.replaceChildren();
+    if(st.level<3){
+      const b=h("button",{class:"btn ghost simp",type:"button",dir:"auto",onclick:go},icon(),st.busy?r.simWorking:lab);
+      if(st.busy){b.disabled=true;b.setAttribute("aria-busy","true");}
+      row.append(b);
+    }else{
+      row.append(h("span",{class:"tiny",dir:"auto",text:r.simMax,style:"flex-basis:100%"}),
+        h("button",{class:"btn soft simp",type:"button",dir:"auto",text:r.simAsk,onclick:askPerson}),
+        h("button",{class:"btn warm simp",type:"button",dir:"auto",text:r.simBreak,onclick:takeBreak}));
+    }
+    if(st.level>0)row.append(h("span",{class:"tiny",dir:"auto",text:r.simLevel(st.level)}));
+    if(st.saved&&!st.busy)row.append(h("button",{class:"btn ghost simp",type:"button",dir:"auto",text:r.simBack,onclick:restore}));
+    if(st.note)row.append(h("span",{class:"tiny",dir:"auto",text:st.note,style:"flex-basis:100%"}));
+  }
+  function askPerson(){
+    const r=R[lg()],topic=st.origText.replace(/\s+/g," ").slice(0,90);
+    const msg=r.simMsg(topic);
+    askBox.replaceChildren(h("div",{dir:"auto",text:r.simAskNote}),h("div",{class:"msg2",dir:"auto",text:msg}),
+      h("button",{class:"btn soft simp",type:"button",text:r.simCopy,onclick:async(e)=>{const b=e.currentTarget;
+        try{await navigator.clipboard.writeText(msg);b.textContent=r.simCopied;}catch(err){const range=document.createRange();range.selectNodeContents(b.previousSibling);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);}}}));
+    askBox.hidden=false;askBox.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function takeBreak(){
+    const r=R[lg()];
+    if(typeof S!=="undefined"&&S&&S.phase!=="done"&&S.phase!=="break"){startBreak();toast(r.simBreakToast);return;}
+    const t=(L[lg()]||L.en).break;
+    askBox.replaceChildren(h("div",{dir:"auto",text:t}));askBox.hidden=false;sound(t);
+  }
+  async function go(){
+    if(st.busy)return;
+    if(st.saved&&!(st.view&&el.contains(st.view))){st.level=0;st.saved=false;st.note="";} // the text was replaced by something else: start again
+    if(!st.saved){st.origNodes=[...el.childNodes];st.origText=plain();st.curText=st.origText;}
+    if(!st.origText)return;
+    st.busy=true;st.note="";draw();
+    const lvl=st.level+1;
+    const p=`${opts.ctx?opts.ctx+"\n":""}ORIGINAL EXPLANATION (keep all of its facts): """${st.origText}"""\n${st.level?`CURRENT SIMPLER VERSION (level ${st.level}): """${st.curText}"""\n`:""}TASK: Rewrite the explanation in simpler words. This is level ${lvl} of 3 (1 = simpler, 2 = much simpler, 3 = the simplest possible). Rules: short sentences (about 10 words each), one idea at a time, exactly ONE everyday analogy, one tiny example, no jargon (if a technical word is needed, explain it in plain words right away). Keep every fact and the meaning the same. Do not add new facts and do not drop the key idea. ${opts.noAnswer?"This is a hint for an exercise the student is still solving: do NOT solve it, do NOT state the final answer or the result of any step, do NOT do the key computation, and any example must use DIFFERENT numbers or things than the student's exercise. Keep it a hint, only simpler. ":""}Maximum ${[60,45,32][st.level]} words. Write in the SAME language as the original explanation (this overrides your language setting for this task). Plain sentences only: no lists, no headings, no markdown. Reply with the rewrite only.`;
+    let out="";
+    try{out=await ask(p,{tier:"default",ms:30000});}catch(e){out="";}
+    out=out.replace(/\*\*|__|^#+\s*/gm,"").replace(/^["“«]\s*|\s*["”»]$/g,"").trim();
+    const ok=out.length>0&&out!==st.curText;
+    if(!ok)out=sentences(st.curText);
+    st.view=h("span",{class:"simtxt",dir:"auto",text:out});
+    el.replaceChildren(st.view);
+    st.saved=true;st.busy=false;
+    if(ok){st.level=lvl;st.curText=out;st.note="";}else{st.note=R[lg()].simFail;}
+    setText(out);draw();
+  }
+  // if something else replaces the text (for example "Explain it differently"), start this control over
+  new MutationObserver(()=>{
+    if(st.saved&&!st.busy&&!(st.view&&el.contains(st.view))){st.level=0;st.saved=false;st.note="";askBox.hidden=true;setText(plain());draw();}
+  }).observe(el,{childList:true,characterData:true,subtree:true});
+  draw();
+}
+
+/* --- "What I learned": compare the student's own words with the lecture --- */
+function recallTargets(v){
+  if(v==="sel")return selChunks();
+  if(v.startsWith("f:")){const f=C.files[+v.slice(2)];return f?f.chunks:[];}
+  if(v.startsWith("c:")){const c=chunkById(v.slice(2));return c?[c]:[];}
+  return [];
+}
+const normQ=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();
+function viewRecall(){
+  const v=$("#modeView"),r=R[P.lang==="auto"||!R[P.lang]?"en":P.lang];
+  const sel=h("select",{id:"rcWhich"});
+  const nSel=selChunks().length;
+  if(nSel)sel.append(h("option",{value:"sel",text:r.recallSel(nSel)}));
+  const g1=h("optgroup",{label:r.recallLecs});C.files.forEach((f,i)=>g1.append(h("option",{value:"f:"+i,text:f.name})));sel.append(g1);
+  const g2=h("optgroup",{label:r.recallSecs});allChunks().forEach(c=>g2.append(h("option",{value:"c:"+c.id,text:c.label})));sel.append(g2);
+  if(!nSel){const i=C.files.findIndex(f=>f.kind==="lecture");sel.value="f:"+Math.max(0,i);}
+  const ta=h("textarea",{id:"rcText",style:"min-height:170px",maxlength:"4000",placeholder:r.recallPh,dir:"auto"});
+  const area=h("div",{id:"rcArea"});
+  v.append(h("div",{class:"card"},h("h2",{text:"What I learned"}),h("p",{class:"lead",dir:"auto",text:r.recallLead}),
+    h("label",{for:"rcWhich",dir:"auto",text:r.recallWhich}),sel,
+    h("label",{for:"rcText",dir:"auto",text:r.recallBox}),ta,
+    h("div",{class:"btns"},h("button",{class:"btn",id:"rcGo",dir:"auto",text:r.recallGo,onclick:()=>runRecall(sel,ta,area)}))),area);
+}
+async function runRecall(sel,ta,area){
+  area.replaceChildren();
+  const text=ta.value.trim(),lg=langFor(text),r=R[lg];
+  const chunks=recallTargets(sel.value),mat=chunks.reduce((a,c)=>a+c.text.length,0);
+  if(!chunks.length||mat<40){
+    area.append(h("div",{class:"hint-end bad",dir:"auto"},r.recallNoMat,h("div",{class:"btns"},h("button",{class:"btn soft",dir:"auto",text:r.recallUpload,onclick:()=>{window.scrollTo({top:0,behavior:"smooth"});$("#cName").focus();}}))));
+    return;
+  }
+  const words=(text.match(/[\p{L}\p{N}]+/gu)||[]).length;
+  if(words<8){area.append(h("div",{class:"hint-end mid",dir:"auto",text:r.recallShort}));ta.focus();return;}
+  if(!needAI(area))return;
+  const btn=$("#rcGo");btn.disabled=true;
+  const th=thinking(area);
+  const long=mat>28000;
+  let j=null;
+  try{
+    const raw=await ask2(`COURSE MATERIAL (the student's own uploaded lecture; this is the ONLY source of truth; each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,28000),28000)}\nWHAT THE STUDENT WROTE FROM MEMORY, in their own words:\n"""${text}"""\nTASK: Compare the student's text with the course material. Use ONLY the material above, never outside knowledge. If the student says something the material does not cover, do not call it wrong: put it in "off" with a fix saying you could not find it in the lecture and they should check it. Be gentle and kind, in your personality, never harsh. Every note is 1 or 2 plain sentences. Write in the same language as the student's text.\n- "right": up to 5 things they got right. "said" is a SHORT exact phrase copied from the student's text (max 12 words), "note" briefly confirms it.\n- "off": things that are slightly off or incomplete. "said" is a short exact phrase copied from the student's text, "fix" gently gives the right idea from the material, "why" explains why in one sentence.\n- "missed": the most important points of the material that the student left out, ranked by importance, MAXIMUM 5, each "point" in 1 or 2 plain sentences, "topic" is the section label.\nNever give a score or a grade. Empty lists are allowed.\nReturn ONLY JSON: {"right":[{"said":"","note":""}],"off":[{"said":"","fix":"","why":""}],"missed":[{"point":"","topic":""}]}`,{tier:"default",ms:60000});
+    j=parseJSON(raw);
+  }catch(e){j=null;}
+  th.remove();btn.disabled=false;
+  const arr=x=>Array.isArray(x)?x.filter(i=>i&&typeof i==="object"):[];
+  if(!j||(!arr(j.right).length&&!arr(j.off).length&&!arr(j.missed).length)){
+    area.append(h("div",{class:"hint-end bad",dir:"auto",text:r.recallFail}));return;
+  }
+  renderRecall(area,{right:arr(j.right).slice(0,5),off:arr(j.off).slice(0,5),missed:arr(j.missed).slice(0,5)},text,chunks,lg,long);
+}
+function renderRecall(area,j,text,chunks,lg,long){
+  const r=R[lg],nt=normQ(text);
+  const quote=s=>{const q=String(s||"").trim();return q&&nt.includes(normQ(q))&&normQ(q).length>2?h("span",{class:"rq",dir:"auto",text:"“"+q+"”"}):null;}; // only real quotes from the student's text
+  const S1=String;
+  const right=j.right.filter(i=>S1(i.note||"").trim()).map(i=>h("div",{class:"ritem"},quote(i.said),h("span",{dir:"auto",text:S1(i.note)})));
+  const offTxt=[],off=j.off.filter(i=>S1(i.fix||i.why||"").trim()).map(i=>{const t=[i.fix,i.why].filter(Boolean).map(S1).join(" ");offTxt.push(t);return h("div",{class:"ritem"},quote(i.said),h("span",{dir:"auto",text:t}));});
+  const missTxt=[],miss=j.missed.filter(i=>S1(i.point||"").trim()).map((i,n)=>{missTxt.push(S1(i.point));return h("div",{class:"ritem",dir:"auto"},h("b",{text:(n+1)+". "}),S1(i.point));});
+  const none=t=>h("p",{class:"rnone",dir:"auto",text:t});
+  const offList=h("div",{},...(off.length?off:[none(r.rNoneOff)])),missList=h("div",{},...(miss.length?miss:[none(r.rNoneMissed)]));
+  const secOff=h("div",{class:"rsec"},h("h3",{class:"rhead",dir:"auto",text:r.rOff}),offList);
+  const secMiss=h("div",{class:"rsec"},h("h3",{class:"rhead",dir:"auto",text:r.rMissed}),missList);
+  const gaps=missTxt.slice();
+  const nxt=h("div",{class:"btns",style:"margin-top:4px"});
+  if(gaps.length){
+    nxt.append(h("button",{class:"btn mint",dir:"auto",text:r.rCards,onclick:()=>{openMode("cards");makeCards(chunks,Math.min(10,Math.max(4,gaps.length*2)),gaps);}}),
+      h("button",{class:"btn soft",dir:"auto",text:r.rQuiz,onclick:()=>{openMode("quiz");startQuiz({chunks,count:Math.min(8,Math.max(4,gaps.length+1)),exam:false,gaps});}}));
+  }
+  nxt.append(h("button",{class:"btn ghost",dir:"auto",text:r.rAgain,onclick:()=>{$("#rcText").value="";area.replaceChildren();$("#rcText").focus();}}));
+  const card=h("div",{class:"card",id:"rcResult"},
+    h("div",{class:"rsec"},h("h3",{class:"rhead",dir:"auto",text:r.rRight}),...(right.length?right:[none(r.rNoneRight)])),
+    secOff,secMiss,
+    long?h("p",{class:"tiny",dir:"auto",text:r.recallLong}):null,
+    h("div",{class:"rsec"},h("h3",{class:"rhead",dir:"auto",text:r.rNext}),nxt));
+  area.append(card);
+  if(off.length)attachSimplify(offList,secOff,{text:()=>offTxt.join("\n"),ctx:`The student wrote notes from memory about their lecture. These are gentle corrections of what was slightly off.`});
+  if(miss.length)attachSimplify(missList,secMiss,{text:()=>missTxt.join("\n"),ctx:`These are important points of the student's lecture that they left out of their notes.`});
+  card.scrollIntoView({behavior:"smooth",block:"start"});
+  awardStar("recall");
+}
+
+let C=Object.assign({name:"",files:[],deck:[],mistakes:[],plan:null,done:{}},LS.get("bahrawy.course",{}));
+let SEL=new Set();
+const allChunks=()=>C.files.flatMap(f=>f.chunks);
+const chunkById=id=>allChunks().find(c=>c.id===id);
+function persist(){try{localStorage.setItem("bahrawy.course",JSON.stringify(C));$("#saveWarn").hidden=true;}catch(e){$("#saveWarn").hidden=false;}}
+function cstat(m){$("#cStatus").textContent=m||"";}
+
+/* --- reading files --- */
+const loaded={};
+function loadScript(url){
+  if(loaded[url]) return loaded[url];
+  return loaded[url]=new Promise((res,rej)=>{const s=document.createElement("script");s.src=url;s.onload=res;s.onerror=()=>rej(new Error("load"));document.head.appendChild(s);});
+}
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+const PDFW="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const MAMMOTH="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
+function pack(fname,kind,units,isPdf){
+  const out=[];let buf="",first=null,last=null,idx=0;
+  const flush=()=>{
+    if(!buf.trim()) return; idx++;
+    const head=buf.trim().split("\n")[0].replace(/\s+/g," ").slice(0,60);
+    out.push({id:fname+"#"+idx+"#"+Math.random().toString(36).slice(2,6),file:fname,kind,
+      label:isPdf?`${fname} · p.${first}${last!==first?"–"+last:""}`:`${fname} · part ${idx}`,head,text:buf.trim()});
+    buf="";first=null;
+  };
+  units.forEach(u=>{if(!u.text||!u.text.trim())return;if(first===null)first=u.n;last=u.n;buf+=u.text.trim()+"\n\n";if(buf.length>=2500)flush();});
+  flush();return out;
+}
+const paras=t=>t.split(/\n{2,}/).map((x,i)=>({n:i+1,text:x}));
+async function readFile(file,kind){
+  const name=file.name,ext=(name.split(".").pop()||"").toLowerCase();
+  if(["txt","md","csv"].includes(ext)||file.type.startsWith("text/")) return pack(name,kind,paras(await file.text()),false);
+  if(ext==="pdf"){
+    await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    const units=[];
+    for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();units.push({n:p,text:tc.items.map(i=>i.str).join(" ")});}
+    const total=units.reduce((a,u)=>a+u.text.length,0);
+    if(total<40*doc.numPages) throw new Error("scanned");
+    return pack(name,kind,units,true);
+  }
+  if(ext==="docx"){
+    await loadScript(MAMMOTH);
+    const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+    return pack(name,kind,paras(r.value),false);
+  }
+  if(file.type.startsWith("image/")){
+    if(!sample||aiDead) throw new Error("noai");
+    const lim=sample.limits?await sample.limits():null;
+    if(!lim||!lim.images) throw new Error("noimg");
+    const r=await sample("Transcribe all the text on this image of course material, including formulas written in plain text. Briefly describe any diagram in square brackets. Output the plain text only.",{images:[file],modelTier:"default",cache:false});
+    return pack(name,kind,[{n:1,text:r.text||""}],false);
+  }
+  if(["ppt","pptx"].includes(ext)) throw new Error("pptx");
+  throw new Error("type");
+}
+async function addFiles(files){
+  const kind=$("#cKind").value;
+  for(const f of files){
+    cstat(`Reading ${f.name}…`);
+    try{
+      const chunks=await readFile(f,kind);
+      if(!chunks.length) throw new Error("empty");
+      C.files.push({id:Date.now()+Math.random(),name:f.name,kind,chunks});
+      chunks.forEach(c=>SEL.add(c.id));
+      cstat(`Added ${f.name}: ${chunks.length} section${chunks.length>1?"s":""}.`);
+    }catch(e){
+      const m={scanned:"looks like a scanned PDF with no text. Upload photos of the pages instead, or paste the text.",pptx:"is PowerPoint. Please export it as PDF and upload that.",
+        noai:"is an image, and reading images needs Bahrawy's AI, which isn't available here.",noimg:"is an image, and image reading isn't available here. Paste the text instead.",
+        empty:"has no readable text.",type:"isn't a type I can read. Try PDF, .docx, .txt or an image."}[e.message]||"could not be read here. Try pasting the text instead.";
+      cstat(`${f.name} ${m}`);
+    }
+  }
+  persist();renderLibrary();
+}
+$("#cFile").onchange=async e=>{const fs=[...e.target.files];e.target.value="";await addFiles(fs);};
+$("#cAddPaste").onclick=()=>{
+  const t=$("#cPaste").value.trim();if(!t){$("#cPaste").focus();return;}
+  const kind=$("#cKind").value,name=(kind==="exercise"?"Pasted exercises":"Pasted lecture")+" "+(C.files.length+1);
+  const chunks=pack(name,kind,paras(t),false);
+  C.files.push({id:Date.now()+Math.random(),name,kind,chunks});chunks.forEach(c=>SEL.add(c.id));
+  $("#cPaste").value="";cstat(`Added ${name}.`);persist();renderLibrary();
+};
+$("#cName").value=C.name||"";
+$("#cName").oninput=()=>{C.name=$("#cName").value.trim();persist();};
+
+const DEMO_LEC=`Linear equations: the big idea
+A linear equation is a balance. Whatever you do to one side, you must do to the other side so it stays balanced, like a see-saw.
+
+Solving step by step
+To solve an equation such as 3x + 4 = 19, we want x alone. First undo the addition by subtracting 4 from both sides: 3x = 15. Then undo the multiplication by dividing both sides by 3: x = 5. Always do the undoing in the reverse order of the operations that were applied to x.
+
+Checking your answer
+Put the value back into the original equation. If both sides are equal, the answer is correct. Here 3 times 5 plus 4 equals 19.
+
+Equations with x on both sides
+For an equation like 5x - 2 = 2x + 10, first move all the x terms to one side by subtracting 2x from both sides: 3x - 2 = 10. Then add 2 to both sides: 3x = 12. Finally divide by 3.
+
+Common traps
+Do not forget to apply the operation to every term on both sides. A frequent mistake is subtracting a number from only one side, which breaks the balance.`;
+const DEMO_EXS=`Exercise 1. Solve for x: 4x + 6 = 30.
+
+Exercise 2. Solve for x: 7x - 3 = 2x + 17.
+
+Exercise 3. A phone plan costs 12 euros per month plus 0.5 euros per gigabyte. Sara paid 20 euros this month. Write an equation and find how many gigabytes she used.`;
+$("#cDemo").onclick=()=>{
+  C.name=C.name||"Demo: Algebra basics";$("#cName").value=C.name;
+  [["Demo lecture: linear equations","lecture",DEMO_LEC],["Demo exercises","exercise",DEMO_EXS]].forEach(([n,k,t])=>{
+    if(C.files.some(f=>f.name===n)) return;
+    const chunks=pack(n,k,paras(t),false);C.files.push({id:Date.now()+Math.random(),name:n,kind:k,chunks});chunks.forEach(c=>SEL.add(c.id));
+  });
+  cstat("Demo course added (fictitious).");persist();renderLibrary();
+};
+
+/* --- library --- */
+function renderLibrary(){
+  const has=C.files.length>0;
+  $("#libCard").hidden=!has;$("#modes").hidden=!has;
+  const list=$("#libList");list.innerHTML="";
+  C.files.forEach(f=>{
+    const chars=f.chunks.reduce((a,c)=>a+c.text.length,0);
+    list.appendChild(h("div",{class:"frow"},
+      h("div",{style:"min-width:0"},h("div",{style:"overflow-wrap:anywhere;font-weight:600",text:f.name}),
+        h("span",{class:"kind"+(f.kind==="exercise"?" ex":""),text:f.kind==="exercise"?"Exercises":"Lecture"}),
+        h("span",{class:"tiny",text:`  ${f.chunks.length} section${f.chunks.length>1?"s":""} · ${Math.round(chars/1000)}k characters`})),
+      h("button",{class:"btn ghost","aria-label":"Remove "+f.name,text:"Remove",style:"min-height:40px;padding:6px 12px;font-size:14px",onclick:()=>{
+        C.files=C.files.filter(x=>x!==f);f.chunks.forEach(c=>SEL.delete(c.id));persist();renderLibrary();}})));
+  });
+  const sl=$("#secList");sl.innerHTML="";
+  allChunks().forEach(c=>{
+    const cb=h("input",{type:"checkbox","aria-label":c.label});cb.checked=SEL.has(c.id);
+    cb.onchange=()=>{cb.checked?SEL.add(c.id):SEL.delete(c.id);selCount();};
+    const row=h("div",{class:"sec"},cb,h("div",{class:"t"},h("span",{class:"kind"+(c.kind==="exercise"?" ex":""),text:c.kind==="exercise"?"Ex":"Lec"})," ",c.label,h("small",{text:c.head})));
+    if(c.kind==="exercise") row.appendChild(h("button",{class:"btn warm",text:"Hints",style:"min-height:40px;padding:6px 12px;font-size:14px",onclick:()=>practice(c)}));
+    sl.appendChild(row);
+  });
+  selCount();
+}
+function selCount(){const n=allChunks().filter(c=>SEL.has(c.id)).length;$("#selCount").textContent=`(${n} of ${allChunks().length} selected)`;}
+function setSel(fn){SEL=new Set(allChunks().filter(fn).map(c=>c.id));renderLibrary();$("#libCard details").open=true;}
+$("#selAll").onclick=()=>setSel(()=>true);$("#selNone").onclick=()=>setSel(()=>false);
+$("#selLec").onclick=()=>setSel(c=>c.kind==="lecture");$("#selEx").onclick=()=>setSel(c=>c.kind==="exercise");
+function practice(c){
+  $("#ex").value=c.text.slice(0,1500);$("#att").value="";showTab("ladder");startLadder();
+}
+
+/* --- retrieval helpers --- */
+function selChunks(){const s=allChunks().filter(c=>SEL.has(c.id));return s;}
+function score(c,q){
+  const words=(q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);const t=c.text.toLowerCase();let s=0;
+  words.forEach(w=>{if(t.includes(w))s+=1+Math.min(3,(t.split(w).length-1)*0.2);});return s;
+}
+function evenly(chunks,max){
+  const tot=chunks.reduce((a,c)=>a+c.text.length,0);if(tot<=max)return chunks;
+  const keep=Math.max(1,Math.floor(max/2500)),step=chunks.length/keep,out=[];
+  for(let i=0;i<keep;i++)out.push(chunks[Math.floor(i*step)]);return out;
+}
+function ctxFrom(chunks,max){
+  let out="";for(const c of chunks){const p=`[${c.label}]\n${c.text}\n\n`;if(out.length+p.length>max){out+=p.slice(0,Math.max(0,max-out.length));break;}out+=p;}return out;
+}
+function needAI(el){
+  if(!sample||aiDead){el.append(h("div",{class:"hint-end",text:"This needs Bahrawy's AI, which isn't available in this view. Open the page from your own account and allow it when asked."}));return false;}return true;
+}
+
+/* --- mode switching --- */
+let MODE=null;
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>openMode(b.dataset.m));
+function openMode(m,opts={}){
+  MODE=m;
+  document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+  const v=$("#modeView");v.innerHTML="";
+  if(m!=="exam"&&C.plan&&opts.fromPlan){v.append(h("button",{class:"btn ghost",text:"← Back to my plan",style:"margin-bottom:12px",onclick:()=>openMode("exam")}));}
+  ({concept:viewConcept,cards:viewCards,quiz:viewQuiz,exam:viewExam,recall:viewRecall})[m](opts);
+  v.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- 1. UNDERSTAND ---------- */
+function viewConcept(opts){
+  const v=$("#modeView");
+  const inp=h("input",{type:"text",id:"cq",placeholder:"e.g. solving an equation, the balance idea…"});
+  const area=h("div",{id:"teach"});
+  v.append(h("div",{class:"card"},h("h2",{text:"Understand a concept"}),
+    h("p",{class:"lead",text:"Tell me what you want to understand. I'll teach it from your own lectures, in four small pieces, one at a time."}),
+    h("label",{for:"cq",text:"Concept"}),inp,
+    h("div",{class:"btns"},h("button",{class:"btn",text:"Teach me",onclick:()=>{const q=inp.value.trim();if(!q){inp.focus();return;}teach(q,null,area);}}))),area);
+  if(opts.query){inp.value=opts.query;teach(opts.query,opts.chunks||null,area);}
+}
+async function teach(query,pool,area){
+  area.innerHTML="";if(!needAI(area))return;
+  const th=thinking(area);
+  let base=pool&&pool.length?pool:(selChunks().length?selChunks():allChunks());
+  const ranked=base.map(c=>({c,s:score(c,query)})).sort((a,b)=>b.s-a.s);
+  let top=ranked.filter(x=>x.s>0).slice(0,3).map(x=>x.c);if(!top.length)top=ranked.slice(0,2).map(x=>x.c);
+  let pieces=null,covered=true;
+  try{
+    const raw=await ask2(`COURSE MATERIAL:\n${ctxFrom(top,9000)}\nThe student wants to understand: """${query}"""\nTASK: Teach this in 4 short pieces, each under 55 words, plain words, based on the course material above. Piece 1 "The big picture": 2 sentences. Piece 2 "The key idea": explain it with an everyday analogy. Piece 3 "See it in action": a tiny worked example taken from or similar to the material (use different numbers if it is numeric). Piece 4 "Watch out": one common trap. If the material does not cover the concept, set covered to false and explain from general knowledge. Return ONLY JSON: {"covered":true,"pieces":[{"title":"","text":""},{"title":"","text":""},{"title":"","text":""},{"title":"","text":""}]}`,{tier:"default",ms:60000});
+    const j=parseJSON(raw);if(j&&Array.isArray(j.pieces)&&j.pieces.length){pieces=j.pieces.slice(0,4);covered=j.covered!==false;}
+  }catch(e){}
+  th.remove();
+  if(!pieces){area.append(h("div",{class:"hint-end",text:"I couldn't build the lesson this time. Try again, or pick fewer sections."}));return;}
+  let i=0;
+  const stage=h("div",{class:"feed"});const ctl=h("div",{class:"card"});
+  if(!covered)area.append(h("div",{class:"hint-end",text:"I didn't find this in your uploaded material, so this comes from general knowledge. Check it against your lecture."}));
+  area.append(h("div",{class:"pbar"},h("i",{id:"tProg",style:"width:0%"})),stage,ctl);
+  const show=()=>{
+    $("#tProg").style.width=((i+1)/pieces.length*100)+"%";
+    const p=pieces[i];
+    const b=bubble(stage,p.text,{tag:`${i+1}/${pieces.length} · ${p.title}`,cls:"l"+Math.min(3,[1,1,2,3][i]||1)});
+    attachSimplify(b.p,b.b,{ctx:`Concept being taught: ${query}\nThis is the piece titled "${p.title}" of a short lesson built from the student's own course material:\n${ctxFrom(top,3500)}`});
+    ctl.innerHTML="";
+    const last=i===pieces.length-1;
+    ctl.append(h("div",{class:"btns",style:"margin-top:0"},
+      h("button",{class:"btn",text:last?"Got it":"Got it, next",onclick:()=>{if(last)done();else{i++;show();}}}),
+      h("button",{class:"btn warm",text:"Explain it differently",onclick:async(e)=>{
+        const bt=e.currentTarget;bt.disabled=true;bt.textContent="Thinking…";
+        try{const t=await ask(`Concept: ${query}\nPiece "${p.title}" said: ${p.text}\nMaterial:\n${ctxFrom(top,5000)}\nTASK: Explain this same piece again in a completely different way, with a new analogy, simpler words, max 45 words.`,{ms:30000});p.text=t;b.p.textContent=t;}catch(err){}
+        bt.disabled=false;bt.textContent="Explain it differently";}})));
+  };
+  const done=()=>{
+    ctl.innerHTML="";bubble(stage,"You made it through. That was real work. Want to lock it in?",{cls:"ok",speak:false});
+    ctl.append(h("div",{class:"btns",style:"margin-top:0"},
+      h("button",{class:"btn mint",text:"Test myself (4 questions)",onclick:()=>{openMode("quiz");startQuiz({chunks:top,count:4,exam:false});}}),
+      h("button",{class:"btn soft",text:"Make flashcards",onclick:()=>{openMode("cards");makeCards(top,6);}}),
+      h("button",{class:"btn ghost",text:"Another concept",onclick:()=>openMode("concept")})));
+    sound("Nicely done.");
+  };
+  show();
+}
+
+/* ---------- 2. FLASHCARDS ---------- */
+let FC=null;
+function viewCards(){
+  const v=$("#modeView");
+  const n=h("select",{id:"fcN"},...[8,12,20].map(x=>h("option",{value:x,text:x+" cards"})));
+  const info=h("p",{class:"lead",id:"deckInfo"});
+  const area=h("div",{id:"fcArea"});
+  v.append(h("div",{class:"card"},h("h2",{text:"Flashcards"}),info,
+    h("label",{for:"fcN",text:"How many new cards?"}),n,
+    h("div",{class:"btns"},
+      h("button",{class:"btn",text:"Make cards from my sections",onclick:()=>{const s=selChunks();if(!s.length){cstat("Pick at least one section first.");$("#libCard details").open=true;return;}makeCards(s,parseInt(n.value,10));}}),
+      h("button",{class:"btn warm",text:"Cards from my mistakes",onclick:addMistakeCards}),
+      h("button",{class:"btn mint",text:"Study the deck",onclick:studyCards}),
+      h("button",{class:"btn ghost",text:"Clear deck",onclick:()=>{C.deck=[];persist();deckInfo();$("#fcArea").innerHTML="";}}))),area);
+  deckInfo();
+}
+function deckInfo(){const e=$("#deckInfo");if(e)e.textContent=C.deck.length?`Your deck has ${C.deck.length} card${C.deck.length>1?"s":""}. Short sessions work best: try 10 at a time.`:"Your deck is empty. Make cards from your lectures, or from the questions you got wrong.";}
+async function makeCards(chunks,count,gaps){
+  if(MODE!=="cards")openMode("cards");
+  const area=$("#fcArea");area.innerHTML="";if(!needAI(area))return;
+  const th=thinking(area);
+  try{
+    const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,14000),14000)}\nTASK: Write ${count} flashcards using ONLY this material.${gaps&&gaps.length?" Make the cards ONLY about these points the student missed, using the material to answer: "+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+".":""} Front: a short question or term (max 12 words). Back: a clear answer (max 25 words). Cover the most important ideas, one idea per card. Return ONLY a JSON array: [{"q":"","a":"","topic":"section label"}]`,{tier:"default",ms:60000});
+    const arr=(parseArr(raw)||[]).filter(c=>c&&typeof c.q==="string"&&typeof c.a==="string"&&c.q&&c.a);
+    if(!arr.length)throw 0;
+    const have=new Set(C.deck.map(c=>c.q.toLowerCase()));let add=0;
+    arr.forEach(c=>{if(!have.has(c.q.toLowerCase())){C.deck.push({q:c.q,a:c.a,topic:String(c.topic||"")});add++;}});
+    persist();th.remove();deckInfo();
+    area.append(h("div",{class:"hint-end",text:`Added ${add} card${add!==1?"s":""} to your deck.`}),h("div",{class:"btns"},h("button",{class:"btn",text:"Study now",onclick:studyCards})));
+  }catch(e){th.remove();area.append(h("div",{class:"hint-end",text:"I couldn't make cards this time. Try again, or pick fewer sections."}));}
+}
+function addMistakeCards(){
+  const area=$("#fcArea");area.innerHTML="";
+  if(!C.mistakes.length){area.append(h("div",{class:"hint-end",text:"No mistakes saved yet. Take a quiz, and I'll keep the ones you miss."}));return;}
+  const have=new Set(C.deck.map(c=>c.q.toLowerCase()));let add=0;
+  C.mistakes.forEach(m=>{if(!have.has(m.q.toLowerCase())){C.deck.push({q:m.q,a:m.a,topic:m.topic||""});add++;}});
+  C.mistakes=[];persist();deckInfo();
+  area.append(h("div",{class:"hint-end",text:`Added ${add} card${add!==1?"s":""} from your mistakes.`}),h("div",{class:"btns"},h("button",{class:"btn",text:"Study now",onclick:studyCards})));
+}
+function studyCards(){
+  if(MODE!=="cards")openMode("cards");
+  const area=$("#fcArea");
+  if(!C.deck.length){area.innerHTML="";area.append(h("div",{class:"hint-end",text:"Your deck is empty. Make some cards first."}));return;}
+  FC={queue:shuffle(C.deck.slice(0,10)),i:0,got:0,again:0,redo:new Set(),flip:false};drawCard();
+}
+function drawCard(){
+  const area=$("#fcArea");area.innerHTML="";
+  if(FC.i>=FC.queue.length){
+    area.append(h("div",{class:"card"},h("h3",{text:"Round complete"}),
+      h("p",{text:`You knew ${FC.got} and are still working on ${FC.again}. Nobody remembers everything the first time, and that's how memory is built.`}),
+      h("div",{class:"btns"},h("button",{class:"btn",text:"Another round",onclick:studyCards}),h("button",{class:"btn warm",text:"Quiz me on this",onclick:()=>{openMode("quiz");}}))));
+    awardStar("cards");sound("Round done. Well done.");return;
+  }
+  const c=FC.queue[FC.i];
+  area.append(h("div",{class:"card"},
+    h("div",{class:"pbar"},h("i",{style:`width:${FC.i/FC.queue.length*100}%`})),
+    h("button",{class:"fcard"+(FC.flip?" back":""),"aria-label":FC.flip?"Answer. Tap to see the question":"Question. Tap to see the answer",dir:"auto",text:FC.flip?c.a:c.q,onclick:()=>{FC.flip=!FC.flip;drawCard();}}),
+    h("p",{class:"tiny",style:"text-align:center",text:`Card ${FC.i+1} of ${FC.queue.length} · tap the card to flip it`}),
+    FC.flip?h("div",{class:"btns",style:"justify-content:center"},
+      h("button",{class:"btn coral",text:"Again",onclick:()=>{FC.again++;if(!FC.redo.has(c)){FC.redo.add(c);FC.queue.push(c);}FC.i++;FC.flip=false;drawCard();}}),
+      h("button",{class:"btn mint",text:"Got it",onclick:()=>{FC.got++;FC.i++;FC.flip=false;drawCard();}})):null));
+}
+
+/* ---------- 3. QUIZ + MOCK EXAM ---------- */
+let QZ=null;
+function viewQuiz(){
+  const v=$("#modeView");
+  const n=h("select",{id:"qN"},...[5,8,10].map(x=>h("option",{value:x,text:x+" questions"})));
+  v.append(h("div",{class:"card"},h("h2",{text:"Quiz me"}),
+    h("p",{class:"lead",text:"Questions made from the sections you picked. After each one, I tell you why. Wrong answers are saved so you can turn them into flashcards."}),
+    h("label",{for:"qN",text:"How many?"}),n,
+    h("div",{class:"btns"},h("button",{class:"btn",text:"Start the quiz",onclick:()=>{const s=selChunks();if(!s.length){cstat("Pick at least one section first.");$("#libCard details").open=true;return;}startQuiz({chunks:s,count:parseInt(n.value,10),exam:false});}}))),
+    h("div",{id:"quizArea"}));
+}
+async function genQuestions(chunks,count,exam,gaps){
+  const nShort=exam?Math.round(count*0.3):Math.min(2,Math.floor(count/4));
+  const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,14000),14000)}\nTASK: Write ${count} questions using ONLY this material${gaps&&gaps.length?", and ask only about these points the student missed ("+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+")":""}: ${count-nShort} multiple-choice (exactly 4 options, exactly one correct, plausible wrong options) and ${nShort} short-answer. Mix easy and medium. If the material contains exercises, base some questions on similar problems with different numbers. Keep questions short and clear. Return ONLY a JSON array of objects: {"type":"mcq" or "short","q":"","options":["","","",""],"answer":(index 0-3 for mcq, or a model answer string for short),"why":"1 to 2 sentence explanation","topic":"the section label it comes from"}. Short-answer objects have no options.`,{tier:"default",ms:90000});
+  const arr=(parseArr(raw)||[]).filter(q=>q&&typeof q.q==="string"&&(
+    (q.type==="mcq"&&Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4)||
+    (q.type==="short"&&typeof q.answer==="string"&&q.answer)));
+  arr.forEach(q=>{
+    if(q.type==="mcq"){const right=q.options[q.answer];q.options=shuffle(q.options.slice());q.answer=q.options.indexOf(right);}
+    q.why=String(q.why||"");q.topic=String(q.topic||"");
+  });
+  return arr;
+}
+async function startQuiz({chunks,count,exam,minutes,gaps}){
+  if(MODE!=="quiz")openMode("quiz");
+  const area=$("#quizArea");area.innerHTML="";if(!needAI(area))return;
+  const th=thinking(area);let qs=[];
+  try{qs=await genQuestions(chunks,count,exam,gaps);}catch(e){}
+  th.remove();
+  if(!qs.length){area.append(h("div",{class:"hint-end",text:"I couldn't make questions this time. Try again, or pick fewer sections."}));return;}
+  clearInterval(QZ&&QZ.timer);
+  QZ={qs,i:0,res:[],exam,chunks,locked:false,deadline:exam?Date.now()+(minutes||20)*60000:0,timer:null};
+  if(exam){QZ.timer=setInterval(()=>{const left=QZ.deadline-Date.now();const el=$("#exClock");if(el)el.textContent=fmt(left);if(left<=0){clearInterval(QZ.timer);finishQuiz();}},1000);}
+  drawQ();
+}
+function drawQ(){
+  const area=$("#quizArea");area.innerHTML="";
+  if(QZ.i>=QZ.qs.length){finishQuiz();return;}
+  const q=QZ.qs[QZ.i];QZ.locked=false;
+  const card=h("div",{class:"card"});
+  card.append(h("div",{class:"pbar"},h("i",{style:`width:${QZ.i/QZ.qs.length*100}%`})),
+    h("div",{class:"tiny",text:`Question ${QZ.i+1} of ${QZ.qs.length}${QZ.exam?" · mock exam":""}`}),
+    QZ.exam?h("div",{class:"status pause",style:"margin:6px 0"},"Time left ",h("span",{id:"exClock",text:fmt(QZ.deadline-Date.now())})):"",
+    h("h3",{style:"font-size:20px;margin:8px 0 10px",dir:"auto",text:q.q}));
+  const fb=h("div",{id:"qfb"});
+  const next=()=>{QZ.i++;drawQ();};
+  const record=(score,extra)=>{QZ.res.push(Object.assign({q,score},extra));};
+  if(q.type==="mcq"){
+    const btns=q.options.map((o,idx)=>h("button",{class:"opt",dir:"auto",text:`${"ABCD"[idx]}.  ${o}`,onclick:()=>{
+      if(QZ.locked)return;QZ.locked=true;
+      const ok=idx===q.answer;record(ok?1:0,{given:o});
+      if(QZ.exam){next();return;}
+      btns.forEach((b,j)=>{b.classList.toggle("right",j===q.answer);if(j===idx&&!ok)b.classList.add("wrong");});
+      const why=h("span",{dir:"auto",text:q.why}),whyBox=h("div",{class:"hint-end"+(ok?"":" bad")},h("b",{text:ok?"Correct. ":"Not quite. "}),why);
+      fb.append(whyBox,h("div",{class:"btns"},h("button",{class:"btn",text:QZ.i===QZ.qs.length-1?"See my results":"Next",onclick:next})));
+      if(q.why)attachSimplify(why,whyBox,{ctx:`Quiz question: ${q.q}\nCorrect answer: ${q.options[q.answer]}`});
+    }}));
+    card.append(...btns);
+  }else{
+    const ta=h("textarea",{style:"min-height:80px",placeholder:"Write your answer in a sentence or two",dir:"auto"});
+    card.append(ta,h("div",{class:"btns"},h("button",{class:"btn",text:QZ.exam?"Save and continue":"Check my answer",onclick:async(e)=>{
+      const a=ta.value.trim();if(!a){ta.focus();return;}if(QZ.locked)return;QZ.locked=true;e.currentTarget.disabled=true;
+      if(QZ.exam){record(null,{given:a});next();return;}
+      const th=thinking(fb);const g=await gradeShort(q,a);th.remove();record(g.score,{given:a,fb:g.feedback});
+      const gf=h("span",{dir:"auto",text:g.feedback}),gfBox=h("div",{class:"hint-end"+(g.score>=1?"":" mid")},h("b",{text:g.score>=1?"Good. ":g.score>0?"Almost. ":"Not yet. "}),gf);
+      fb.append(gfBox,
+        h("div",{class:"hint-end",style:"margin-top:8px"},h("b",{text:"A good answer: "}),q.answer),
+        h("div",{class:"btns"},h("button",{class:"btn",text:QZ.i===QZ.qs.length-1?"See my results":"Next",onclick:next})));
+      if(g.feedback)attachSimplify(gf,gfBox,{ctx:`Quiz question: ${q.q}\nGood answer: ${q.answer}\nThe student answered: ${a}`});
+    }})));
+  }
+  card.append(fb);area.append(card);card.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function gradeShort(q,ans){
+  try{
+    const raw=await ask(`Question: ${q.q}\nModel answer: ${q.answer}\nStudent's answer: ${ans}\nTASK: Grade by meaning, not wording, and be fair. Return ONLY JSON: {"score":0 or 0.5 or 1,"feedback":"1 to 2 kind sentences; say what is right and what to add"}`,{ms:30000});
+    const j=parseJSON(raw);if(j&&[0,0.5,1].includes(j.score))return{score:j.score,feedback:String(j.feedback||"")};
+  }catch(e){}
+  return{score:0,feedback:"I couldn't grade this one. Compare your answer with the good answer below."};
+}
+async function finishQuiz(){
+  clearInterval(QZ.timer);
+  const area=$("#quizArea");
+  if(QZ.locked===false&&QZ.i<QZ.qs.length&&QZ.exam){/* time ran out: unanswered stay as blank */
+    for(let k=QZ.res.length;k<QZ.qs.length;k++)QZ.res.push({q:QZ.qs[k],score:null,given:"(no answer)"});
+  }
+  const pend=QZ.res.filter(r=>r.score===null);
+  if(pend.length){
+    area.innerHTML="";const th=thinking(area);
+    for(const r of pend){if(r.given==="(no answer)"){r.score=0;r.fb="No answer given.";continue;}const g=await gradeShort(r.q,r.given);r.score=g.score;r.fb=g.feedback;}
+    th.remove();
+  }
+  const total=QZ.res.reduce((a,r)=>a+r.score,0),n=QZ.res.length,pct=Math.round(total/n*100);
+  const topics={};QZ.res.forEach(r=>{const t=r.q.topic||"General";(topics[t]=topics[t]||{s:0,n:0});topics[t].s+=r.score;topics[t].n++;});
+  const weak=Object.entries(topics).filter(([t,x])=>x.s/x.n<0.6).map(([t])=>t);
+  const wrong=QZ.res.filter(r=>r.score<1);
+  area.innerHTML="";
+  const msg=pct>=80?"Strong. You clearly know this.":pct>=50?"Good base. A few gaps to close.":"This is useful information, not a verdict. Let's fill the gaps one at a time.";
+  const card=h("div",{class:"card"},h("div",{class:"score",text:pct+"%"}),h("p",{text:`${total%1?total.toFixed(1):total} out of ${n}. ${msg}`}));
+  if(weak.length){
+    card.append(h("p",{style:"margin-bottom:4px"},h("b",{text:"Worth another look:"})));
+    weak.forEach(t=>{const c=allChunks().find(x=>x.label===t||t.includes(x.label)||x.label.includes(t));
+      card.append(h("div",{class:"frow"},h("span",{style:"min-width:0;overflow-wrap:anywhere",text:t}),c?h("button",{class:"btn soft",text:"Re-learn",style:"min-height:40px;padding:6px 12px",onclick:()=>{openMode("concept",{query:c.head||c.label,chunks:[c]});}}):null));});
+  }
+  card.append(h("div",{class:"btns"},
+    wrong.length?h("button",{class:"btn warm",text:`Save ${wrong.length} mistake${wrong.length>1?"s":""} as flashcards`,onclick:e=>{
+      wrong.forEach(r=>C.mistakes.push({q:r.q.q,a:r.q.type==="mcq"?`${r.q.options[r.q.answer]}. ${r.q.why}`:r.q.answer,topic:r.q.topic}));persist();e.currentTarget.disabled=true;e.currentTarget.textContent="Saved. Find them in Flashcards.";}}):null,
+    h("button",{class:"btn",text:"Quiz again",onclick:()=>startQuiz({chunks:QZ.chunks,count:QZ.qs.length,exam:QZ.exam,minutes:20})}),
+    h("button",{class:"btn ghost",text:"Done",onclick:()=>{area.innerHTML="";}})));
+  area.append(card);
+  if(wrong.length){
+    const det=h("details",{class:"card"},h("summary",{style:"font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center",text:"Review what I missed"}));
+    wrong.forEach(r=>det.append(h("div",{style:"padding:10px 0;border-top:1px solid var(--line)"},h("div",{style:"font-weight:600",dir:"auto",text:r.q.q}),
+      h("div",{class:"tiny",dir:"auto",text:"You said: "+r.given}),
+      h("div",{style:"margin-top:4px;font-size:15px",dir:"auto",text:"Answer: "+(r.q.type==="mcq"?r.q.options[r.q.answer]:r.q.answer)}),
+      (()=>{const ex=h("div",{class:"tiny",dir:"auto",text:r.fb||r.q.why}),w=h("div",{},ex);if(ex.textContent)attachSimplify(ex,w,{ctx:`Quiz question: ${r.q.q}\nCorrect answer: ${r.q.type==="mcq"?r.q.options[r.q.answer]:r.q.answer}`});return w;})())));
+    area.append(det);
+  }
+  card.scrollIntoView({behavior:"smooth",block:"start"});
+  awardStar("quiz");
+  sound(pct>=50?"Quiz finished. Nice work.":"Quiz finished. Let's work on the gaps together.");
+}
+
+/* ---------- 4. EXAM PREP ---------- */
+const dayMs=86400000;
+const todayStart=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
+function buildPlan(name,dateStr,mins){
+  let D;
+  if(dateStr){D=Math.round((new Date(dateStr+"T00:00:00")-todayStart())/dayMs);}else D=7;
+  D=Math.max(1,Math.min(D,21));
+  const sel=selChunks();const lec=sel.filter(c=>c.kind==="lecture"),ex=sel.filter(c=>c.kind==="exercise");
+  const L=lec.length?lec:sel;
+  const reviewDays=D>=3?2:D===2?1:0,studyDays=Math.max(1,D-reviewDays);
+  const per=Math.ceil(L.length/studyDays);
+  const days=[];
+  for(let d=0;d<studyDays;d++){
+    const g=L.slice(d*per,(d+1)*per);if(!g.length&&d>0)break;
+    const ids=g.map(c=>c.id),tasks=[];
+    if(g.length){
+      tasks.push({type:"understand",ids,label:"Understand: "+g.map(c=>c.head).join("; ").slice(0,120),min:Math.min(25,10+g.length*5)});
+      tasks.push({type:"cards",ids,label:"Flashcards for these parts",min:10});
+      tasks.push({type:"quiz",ids,label:"Quick quiz on these parts",min:10});
+    }
+    const e=ex[d%Math.max(1,ex.length)];
+    if(ex.length&&d<ex.length)tasks.push({type:"exercise",ids:[e.id],label:"Practice: "+e.head,min:20});
+    days.push({title:"Study day",tasks});
+  }
+  if(D>=3){
+    days.push({title:"Review day",tasks:[{type:"cards",ids:sel.map(c=>c.id),label:"Go through the whole deck",min:15},{type:"review",ids:sel.map(c=>c.id),label:"Quiz on everything (10 questions)",min:15}]});
+    days.push({title:"Mock exam day",tasks:[{type:"mock",ids:sel.map(c=>c.id),label:"Take a mock exam, then fix the weak spots",min:45}]});
+  }else if(D===2){days.push({title:"Mock exam day",tasks:[{type:"mock",ids:sel.map(c=>c.id),label:"Take a mock exam, then fix the weak spots",min:45}]});}
+  days.forEach((d,i)=>{d.date=new Date(todayStart().getTime()+i*dayMs).toISOString().slice(0,10);d.total=d.tasks.reduce((a,t)=>a+t.min,0);});
+  return{name,dateStr,mins,days,created:Date.now()};
+}
+function viewExam(){
+  const v=$("#modeView");
+  const form=h("div",{class:"card"},h("h2",{text:"Exam prep"}),
+    h("p",{class:"lead",text:"Tell me when your exam is. I'll turn your sections into small daily steps, and you can take a mock exam any time."}),
+    h("label",{for:"exName",text:"Exam name"}),h("input",{type:"text",id:"exName",placeholder:"e.g. Algebra midterm",value:C.plan?C.plan.name:""}),
+    h("label",{for:"exDate",text:"Exam date"}),h("input",{type:"date",id:"exDate",value:C.plan?C.plan.dateStr||"":""}),
+    h("label",{for:"exMin",text:"Minutes I can study per day"}),
+    h("select",{id:"exMin"},...[20,30,45,60,90].map(x=>h("option",{value:x,text:x+" min",selected:(C.plan?C.plan.mins:45)===x?"selected":null}))),
+    h("div",{class:"btns"},h("button",{class:"btn",text:C.plan?"Rebuild my plan":"Build my plan",onclick:()=>{
+      if(!selChunks().length){cstat("Pick at least one section first.");$("#libCard details").open=true;return;}
+      C.plan=buildPlan($("#exName").value.trim()||"My exam",$("#exDate").value,parseInt($("#exMin").value,10));C.done={};persist();drawPlan();}})));
+  v.append(form,h("div",{id:"planArea"}),h("div",{class:"card"},h("h3",{style:"font-size:19px",text:"Mock exam"}),
+    h("p",{class:"lead",text:"A timed mix of multiple-choice and short answers. I show results and weak spots at the end, not during."}),
+    h("label",{for:"mockMin",text:"Time"}),h("select",{id:"mockMin"},...[15,20,30,45].map(x=>h("option",{value:x,text:x+" minutes",selected:x===20?"selected":null}))),
+    h("div",{class:"btns"},h("button",{class:"btn coral",text:"Start a mock exam",onclick:()=>startMock()}))),h("div",{id:"quizArea"}));
+  if(C.plan)drawPlan();
+}
+function startMock(){
+  const s=selChunks();if(!s.length){cstat("Pick at least one section first.");$("#libCard details").open=true;return;}
+  const mins=parseInt(($("#mockMin")||{value:"20"}).value,10);
+  if(MODE!=="exam"||!$("#quizArea"))openMode("exam");
+  startQuiz({chunks:s,count:10,exam:true,minutes:mins});
+}
+function drawPlan(){
+  const a=$("#planArea");if(!a||!C.plan)return;a.innerHTML="";
+  const p=C.plan;
+  const allT=p.days.flatMap((d,i)=>d.tasks.map((t,j)=>`${i}:${j}`)),doneN=allT.filter(k=>C.done[k]).length;
+  const box=h("div",{class:"card"},h("h3",{style:"font-size:19px",text:`${p.name}: your plan`}),
+    h("div",{class:"pbar"},h("i",{style:`width:${allT.length?doneN/allT.length*100:0}%`})),
+    h("p",{class:"tiny",text:`${doneN} of ${allT.length} steps done. Short on time? Skip a quiz, never skip the understanding.`}));
+  p.days.forEach((d,i)=>{
+    const day=h("div",{class:"day"},h("h4",{text:`Day ${i+1} · ${new Date(d.date+"T00:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})} · ${d.title}`}),
+      h("div",{class:"tiny",text:`About ${d.total} min${d.total>p.mins*1.3?" (more than your "+p.mins+" min, split it over two sittings)":""}`}));
+    d.tasks.forEach((t,j)=>{
+      const key=`${i}:${j}`;const cb=h("input",{type:"checkbox","aria-label":"Done: "+t.label});cb.checked=!!C.done[key];
+      const row=h("div",{class:"task"+(cb.checked?" done":"")},cb,h("div",{class:"t"},h("span",{dir:"auto",text:t.label})," ",h("span",{class:"tiny",text:`· ${t.min} min`}),
+        h("div",{class:"btns"},h("button",{class:"btn soft",text:"Start",onclick:()=>runTask(t)}),h("button",{class:"btn ghost",text:"Focus on it",onclick:()=>focusTask(t)}))));
+      cb.onchange=()=>{C.done[key]=cb.checked;if(cb.checked)awardStar("task");persist();drawPlan();};
+      day.append(row);
+    });
+    box.append(day);
+  });
+  a.append(box);
+}
+function chunksOf(t){return t.ids.map(chunkById).filter(Boolean);}
+function runTask(t){
+  const ch=chunksOf(t);if(!ch.length){cstat("Those sections were removed.");return;}
+  if(t.type==="understand")openMode("concept",{query:ch[0].head||ch[0].label,chunks:ch,fromPlan:true});
+  else if(t.type==="cards"){openMode("cards",{fromPlan:true});makeCards(ch,t.ids.length>3?12:8);}
+  else if(t.type==="quiz"){openMode("quiz",{fromPlan:true});startQuiz({chunks:ch,count:6,exam:false});}
+  else if(t.type==="review"){openMode("quiz",{fromPlan:true});startQuiz({chunks:ch,count:10,exam:false});}
+  else if(t.type==="exercise")practice(ch[0]);
+  else if(t.type==="mock")startMock();
+}
+function focusTask(t){
+  if(S&&S.phase!=="done"){cstat("A focus session is already running. End it first, then try again.");return;}
+  const steps={understand:["Read the first piece","Say it in my own words","Answer the check question"],
+    cards:["Open the deck","Go through 10 cards","Redo the ones I missed"],quiz:["Start the quiz","Read each question slowly","Save my mistakes"],
+    review:["Start the quiz","Read each question slowly","Save my mistakes"],exercise:["Read the exercise","Write what I know","Try the first step, ask for a hint if stuck"],
+    mock:["Set up a quiet spot","Take the mock exam","Read my results and pick one weak spot"]}[t.type]||["Start","Keep going","Finish"];
+  $("#task").value=t.label.slice(0,80);$("#stepsIn").value=steps.join("\n");$("#dur").value=String(t.min>=40?40:t.min>=25?25:t.min>=15?15:10);
+  $("#setup").hidden=false;$("#run").hidden=true;showTab("focus");
+}
+
+/* ============================================================
+   HOME, SKY, THEME
+   ============================================================ */
+let toastT=null;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2400);}
+const skyData=()=>LS.get("bahrawy.sky",[]);
+function awardStar(kind){
+  const a=skyData();a.push({t:Date.now(),k:kind});LS.set("bahrawy.sky",a.slice(-300));
+  toast("A new star in your sky");if(!$("#tab-home").hidden)renderHome();
+}
+const fract=x=>x-Math.floor(x);
+function drawSky(){
+  const all=skyData(),a=all.slice(-70),W=320,H=150,off=all.length-a.length;
+  let g="",pts=[];
+  for(let i=0;i<46;i++){g+=`<circle cx="${(fract(Math.sin((i+1)*91.7)*4375.5)*W).toFixed(1)}" cy="${(fract(Math.sin((i+1)*37.3)*9211.1)*H).toFixed(1)}" r=".7" fill="currentColor" opacity=".25"/>`;}
+  a.forEach((s,i)=>{const n=off+i+1;pts.push({x:16+fract(Math.sin(n*12.9898)*43758.5453)*(W-32),y:14+fract(Math.sin(n*78.233)*12345.6789)*(H-28),k:s.k});});
+  let d="";pts.forEach((p,i)=>{if(i){const q=pts[i-1];if(Math.hypot(p.x-q.x,p.y-q.y)<140)d+=`M${q.x.toFixed(1)} ${q.y.toFixed(1)}L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;}});
+  if(d)g+=`<path d="${d}" stroke="var(--indigo)" stroke-opacity=".28" stroke-width=".8" fill="none"/>`;
+  pts.forEach((p,i)=>{const big=p.k==="session"||p.k==="quiz"||p.k==="recall"?3.4:2.4,last=i===pts.length-1;
+    g+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(big*3).toFixed(1)}" fill="var(--indigo)" opacity=".10"/><circle${last?' class="star-new"':''} cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${big}" fill="var(--indigo)"/>`;});
+  $("#skyBox").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${all.length} stars in your sky" style="color:var(--ink)">${g}</svg>`;
+  const wk=all.filter(s=>s.t>Date.now()-7*86400000).length;
+  $("#skyStat").innerHTML=`<span><b>${wk}</b>this week</span><span><b>${all.length}</b>in total</span>`;
+}
+function nowSuggestion(){
+  if(S&&S.phase!=="done")return{k:"Your session",t:S.task,p:`Step ${Math.min(S.cur+1,Math.max(1,S.steps.length))}: ${stepText()}`,b:"Back to my session",go:()=>showTab("focus")};
+  if(C.plan){
+    for(let i=0;i<C.plan.days.length;i++)for(let j=0;j<C.plan.days[i].tasks.length;j++){
+      if(!C.done[`${i}:${j}`]){const t=C.plan.days[i].tasks[j];return{k:"Next in your plan",t:t.label,p:`${t.min} min · ${C.plan.name}`,b:"Start",go:()=>{showTab("course");runTask(t);}};}
+    }
+  }
+  if(C.files.length){
+    if(C.deck.length>=5)return{k:"From your course",t:"Review ten flashcards",p:"A short round, then you're done.",b:"Start the round",go:()=>{showTab("course");openMode("cards");studyCards();}};
+    return{k:"From your course",t:"Check what you already know",p:"A short quiz on your sections. No pressure, it only tells us where to start.",b:"Start a 5-question quiz",
+      go:()=>{showTab("course");openMode("quiz");const s=selChunks().length?selChunks():allChunks();startQuiz({chunks:s,count:5,exam:false});}};
+  }
+  return{k:"Welcome",t:"Pick one thing you're stuck on",p:"Type one exercise, or add your course. We'll take it in small steps.",b:"Get unstuck",go:()=>showTab("ladder")};
+}
+function renderHome(){
+  const hr=new Date().getHours(),gr=hr<5?"Late night":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
+  const g=$("#greet");g.textContent="";g.append(gr+(P.name?", ":"."));if(P.name){const e=document.createElement("em");e.textContent=P.name+".";g.append(e);}
+  const n=nowSuggestion(),c=$("#nowCard");c.innerHTML="";
+  c.append(h("div",{class:"kicker",text:n.k}),h("h2",{text:n.t,dir:"auto"}),h("p",{text:n.p,dir:"auto"}),h("div",{class:"btns"},h("button",{class:"btn",text:n.b,onclick:n.go})));
+  drawSky();
+}
+$("#tStuck").onclick=()=>showTab("ladder");$("#tFocus").onclick=()=>showTab("focus");$("#tCourse").onclick=()=>showTab("course");
+function setTheme(t){document.documentElement.dataset.theme=t;LS.set("bahrawy.theme",t);$("#themeTxt").textContent=t==="dark"?"Light":"Dark";}
+$("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+setTheme(LS.get("bahrawy.theme","dark"));
+
+/* ---------- boot ---------- */
+allChunks().forEach(c=>SEL.add(c.id));
+renderLibrary();
+renderPersonaForm();
+setSound(false);
+renderHome();
+</script>
+</body>
+</html>
