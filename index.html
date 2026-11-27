@@ -83,10 +83,12 @@
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || typeof data.text !== "string") {
       var m = (data && data.message) || RESTING;
+      try { if (window.__usageFail) window.__usageFail(); } catch (e) {}
       say(m);
       throw { code: res.status === 429 ? "rate_limited" : "unavailable", message: m };
     }
     if (typeof opts.onText === "function") { try { opts.onText({ text: data.text, delta: data.text }); } catch (e) {} }
+    try { if (window.__usage) window.__usage(tier, data.model, data.usage); } catch (e) {}
     return { text: data.text, truncated: false };
   }
 
@@ -238,6 +240,7 @@ textarea{min-height:92px;resize:vertical}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .mode{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;text-align:left;min-height:100px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
 .mode svg{width:24px;height:24px;color:var(--indigo);margin-bottom:6px}
+.srcline{font-size:12.5px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
 .mode.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px;padding:12px}
 .mode.wide svg{margin:0;flex:none}.mode.wide .mt{display:flex;flex-direction:column;gap:2px}
 .simrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
@@ -447,6 +450,7 @@ textarea{min-height:92px;resize:vertical}
     <p class="lead">Upload your lectures and exercises. I'll help you understand them, make flashcards and quizzes, and get ready for the exam.</p>
     <label for="cName">Course name</label>
     <input type="text" id="cName" placeholder="e.g. Algebra 1">
+    <div class="btns" style="margin-top:8px;align-items:center"><select id="cSel" aria-label="Course" style="flex:1;min-width:0;margin:0"></select><button class="btn soft" id="cNew" style="min-height:44px">New course</button><button class="btn ghost" id="cDel" style="min-height:44px">Delete</button></div>
     <label for="cKind">What are you adding?</label>
     <select id="cKind"><option value="lecture">Lecture</option><option value="exercise">Exercises</option></select>
     <div class="btns">
@@ -454,11 +458,13 @@ textarea{min-height:92px;resize:vertical}
       <button class="btn ghost" id="cDemo">Try a demo course</button>
     </div>
     <input type="file" id="cFile" class="sr-only" multiple accept=".pdf,.docx,.txt,.md,.csv,image/*">
+    <div class="switch" style="margin-top:8px"><input type="checkbox" id="cFig" checked><label for="cFig" id="cFigL">Describe diagrams and scanned pages with AI vision (slower, uses more AI requests)</label></div>
     <p class="tiny" style="margin:8px 0 0">PDF, Word (.docx), text, or a photo of your slides or notes. PowerPoint? Export it as PDF first.</p>
     <label for="cPaste">Or paste text <small>(from slides, notes, a PDF that won't open)</small></label>
     <textarea id="cPaste" placeholder="Paste a lecture or exercise here"></textarea>
     <div class="btns"><button class="btn soft" id="cAddPaste">Add pasted text</button></div>
     <p class="note" id="cStatus" role="status" style="margin:10px 0 0"></p>
+    <p class="tiny" id="storeInfo" style="margin:8px 0 0"></p>
     <p class="note" id="saveWarn" hidden style="margin:6px 0 0;color:var(--coral)">Your course is too big to keep for next time on this device. It still works until you close the page.</p>
   </div>
 
@@ -480,7 +486,8 @@ textarea{min-height:92px;resize:vertical}
       <button class="mode" data-m="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg><b>Flashcards</b><small>Make and study cards</small></button>
       <button class="mode" data-m="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg><b>Quiz me</b><small>Test what I know</small></button>
       <button class="mode" data-m="exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>Exam prep</b><small>A plan and a mock exam</small></button>
-      <button class="mode wide" data-m="recall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span class="mt"><b>What I learned</b><small>Write it in my own words, I'll compare it with the lecture</small></span></button>
+      <button class="mode" data-m="recall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><b>What I learned</b><small>Write it in my own words</small></button>
+      <button class="mode" data-m="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7M12 16.5v.1"/></svg><b>Ask about this lecture</b><small>Answers from my own material</small></button>
     </div>
     <div id="modeView"></div>
   </div>
@@ -576,6 +583,7 @@ LANGUAGE: reply in ${lang}.`;
 }
 async function ask(prompt,{tier="quick",ms=15000}={}){
   if(!sample||aiDead) throw {code:"unavailable"};
+  if(prompt.length>55000){toast(xs("tooBigReq",ulang("")));throw {code:"too_big"};}
   try{
     const r=await Promise.race([
       sample([{role:"user",content:sys()+"\n\n"+prompt}],{modelTier:tier,cache:false}),
@@ -724,6 +732,7 @@ function thinking(feed){
 function showTab(id){
   ["home","ladder","focus","course","me"].forEach(k=>{$("#tab-"+k).hidden=k!==id;$("#n-"+k).setAttribute("aria-selected",k===id);});
   if(id==="home"&&window.renderHome)renderHome();
+  if(id==="course"&&window.renderLibrary&&window.__courseReady){renderCourseBar();renderLibrary();}
   window.scrollTo({top:0});
 }
 ["home","ladder","focus","course","me"].forEach(k=>$("#n-"+k).onclick=()=>showTab(k));
@@ -1000,6 +1009,7 @@ $("#sayHi").onclick=async()=>{
 function h(tag,props={},...kids){
   const e=document.createElement(tag);
   for(const [k,v] of Object.entries(props)){
+    if(v==null||v===false)continue;
     if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e[k]=v;else e.setAttribute(k,v);
   }
   kids.flat().forEach(c=>{if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(String(c)));});
@@ -1147,13 +1157,13 @@ function attachSimplify(el,host,opts={}){
     if(!st.origText)return;
     st.busy=true;st.note="";draw();
     const lvl=st.level+1;
-    const p=`${opts.ctx?opts.ctx+"\n":""}ORIGINAL EXPLANATION (keep all of its facts): """${st.origText}"""\n${st.level?`CURRENT SIMPLER VERSION (level ${st.level}): """${st.curText}"""\n`:""}TASK: Rewrite the explanation in simpler words. This is level ${lvl} of 3 (1 = simpler, 2 = much simpler, 3 = the simplest possible). Rules: short sentences (about 10 words each), one idea at a time, exactly ONE everyday analogy, one tiny example, no jargon (if a technical word is needed, explain it in plain words right away). Keep every fact and the meaning the same. Do not add new facts and do not drop the key idea. ${opts.noAnswer?"This is a hint for an exercise the student is still solving: do NOT solve it, do NOT state the final answer or the result of any step, do NOT do the key computation, and any example must use DIFFERENT numbers or things than the student's exercise. Keep it a hint, only simpler. ":""}Maximum ${[60,45,32][st.level]} words. Write in the SAME language as the original explanation (this overrides your language setting for this task). Plain sentences only: no lists, no headings, no markdown. Reply with the rewrite only.`;
+    const p=`${opts.ctx?opts.ctx+"\n":""}ORIGINAL EXPLANATION (keep all of its facts): """${st.origText}"""\n${st.level?`CURRENT SIMPLER VERSION (level ${st.level}): """${st.curText}"""\n`:""}TASK: Rewrite the explanation in simpler words. This is level ${lvl} of 3 (1 = simpler, 2 = much simpler, 3 = the simplest possible). Rules: short sentences (about 10 words each), one idea at a time, exactly ONE everyday analogy, one tiny example, no jargon (if a technical word is needed, explain it in plain words right away). Keep every fact and the meaning the same. Do not add new facts and do not drop the key idea. ${opts.noAnswer?"This is a hint for an exercise the student is still solving: do NOT solve it, do NOT state the final answer or the result of any step, do NOT do the key computation, and any example must use DIFFERENT numbers or things than the student's exercise. Keep it a hint, only simpler. ":""}Maximum ${(opts.multi?[320,240,170]:[60,45,32])[st.level]} words.${opts.multi?" This text has several parts or steps: keep every part, every heading (each on its own short line) and every step or formula, in the same order, with a blank line between parts.":""} Write in the SAME language as the original explanation (this overrides your language setting for this task). ${opts.multi?"Plain text only, no markdown symbols.":"Plain sentences only: no lists, no headings, no markdown."} Reply with the rewrite only.`;
     let out="";
-    try{out=await ask(p,{tier:"default",ms:30000});}catch(e){out="";}
+    try{out=await ask(p,{tier:"default",ms:opts.multi?60000:30000});}catch(e){out="";}
     out=out.replace(/\*\*|__|^#+\s*/gm,"").replace(/^["“«]\s*|\s*["”»]$/g,"").trim();
     const ok=out.length>0&&out!==st.curText;
     if(!ok)out=sentences(st.curText);
-    st.view=h("span",{class:"simtxt",dir:"auto",text:out});
+    st.view=h("span",{class:"simtxt",dir:"auto",style:opts.multi?"white-space:pre-wrap":"",text:out});
     el.replaceChildren(st.view);
     st.saved=true;st.busy=false;
     if(ok){st.level=lvl;st.curText=out;st.note="";}else{st.note=R[lg()].simFail;}
@@ -1205,7 +1215,7 @@ async function runRecall(sel,ta,area){
   const long=mat>28000;
   let j=null;
   try{
-    const raw=await ask2(`COURSE MATERIAL (the student's own uploaded lecture; this is the ONLY source of truth; each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,28000),28000)}\nWHAT THE STUDENT WROTE FROM MEMORY, in their own words:\n"""${text}"""\nTASK: Compare the student's text with the course material. Use ONLY the material above, never outside knowledge. If the student says something the material does not cover, do not call it wrong: put it in "off" with a fix saying you could not find it in the lecture and they should check it. Be gentle and kind, in your personality, never harsh. Every note is 1 or 2 plain sentences. Write in the same language as the student's text.\n- "right": up to 5 things they got right. "said" is a SHORT exact phrase copied from the student's text (max 12 words), "note" briefly confirms it.\n- "off": things that are slightly off or incomplete. "said" is a short exact phrase copied from the student's text, "fix" gently gives the right idea from the material, "why" explains why in one sentence.\n- "missed": the most important points of the material that the student left out, ranked by importance, MAXIMUM 5, each "point" in 1 or 2 plain sentences, "topic" is the section label.\nNever give a score or a grade. Empty lists are allowed.\nReturn ONLY JSON: {"right":[{"said":"","note":""}],"off":[{"said":"","fix":"","why":""}],"missed":[{"point":"","topic":""}]}`,{tier:"default",ms:60000});
+    const raw=await ask2(`COURSE MATERIAL (the student's own uploaded lecture; this is the ONLY source of truth; each section starts with its label in brackets):\n${pickCtx(chunks,28000).s}\nWHAT THE STUDENT WROTE FROM MEMORY, in their own words:\n"""${text}"""\nTASK: Compare the student's text with the course material. Use ONLY the material above, never outside knowledge. If the student says something the material does not cover, do not call it wrong: put it in "off" with a fix saying you could not find it in the lecture and they should check it. Be gentle and kind, in your personality, never harsh. Every note is 1 or 2 plain sentences. Write in the same language as the student's text.\n- "right": up to 5 things they got right. "said" is a SHORT exact phrase copied from the student's text (max 12 words), "note" briefly confirms it.\n- "off": things that are slightly off or incomplete. "said" is a short exact phrase copied from the student's text, "fix" gently gives the right idea from the material, "why" explains why in one sentence.\n- "missed": the most important points of the material that the student left out, ranked by importance, MAXIMUM 5, each "point" in 1 or 2 plain sentences, "topic" is the section label.\nNever give a score or a grade. Empty lists are allowed.\nReturn ONLY JSON: {"right":[{"said":"","note":""}],"off":[{"said":"","fix":"","why":""}],"missed":[{"point":"","topic":""}]}`,{tier:"default",ms:60000});
     j=parseJSON(raw);
   }catch(e){j=null;}
   th.remove();btn.disabled=false;
@@ -1221,7 +1231,7 @@ function renderRecall(area,j,text,chunks,lg,long){
   const S1=String;
   const right=j.right.filter(i=>S1(i.note||"").trim()).map(i=>h("div",{class:"ritem"},quote(i.said),h("span",{dir:"auto",text:S1(i.note)})));
   const offTxt=[],off=j.off.filter(i=>S1(i.fix||i.why||"").trim()).map(i=>{const t=[i.fix,i.why].filter(Boolean).map(S1).join(" ");offTxt.push(t);return h("div",{class:"ritem"},quote(i.said),h("span",{dir:"auto",text:t}));});
-  const missTxt=[],miss=j.missed.filter(i=>S1(i.point||"").trim()).map((i,n)=>{missTxt.push(S1(i.point));return h("div",{class:"ritem",dir:"auto"},h("b",{text:(n+1)+". "}),S1(i.point));});
+  const missTxt=[],miss=j.missed.filter(i=>S1(i.point||"").trim()).map((i,n)=>{missTxt.push(S1(i.point));return h("div",{class:"ritem",dir:"auto"},h("b",{text:(n+1)+". "}),S1(i.point),srcLine(snapTopic(i.topic,chunks),lg));});
   const none=t=>h("p",{class:"rnone",dir:"auto",text:t});
   const offList=h("div",{},...(off.length?off:[none(r.rNoneOff)])),missList=h("div",{},...(miss.length?miss:[none(r.rNoneMissed)]));
   const secOff=h("div",{class:"rsec"},h("h3",{class:"rhead",dir:"auto",text:r.rOff}),offList);
@@ -1245,12 +1255,230 @@ function renderRecall(area,j,text,chunks,lg,long){
   awardStar("recall");
 }
 
-let C=Object.assign({name:"",files:[],deck:[],mistakes:[],plan:null,done:{}},LS.get("bahrawy.course",{}));
-let SEL=new Set();
+/* ============================================================
+   LECTURE ENGINE (part A): phrases, storage, courses, processing pipeline
+   ============================================================ */
+const XS={
+ en:{
+  course:"Course",newCourse:"New course",delCourse:"Delete",delConfirm:"Tap again to delete this course",
+  figLabel:"Describe diagrams and scanned pages with AI vision (slower, uses more AI requests)",
+  store:(u,t)=>`Saved on this device, in your browser's own storage (IndexedDB). ${u} used of about ${t} available. If you clear this site's data, your courses are erased.`,
+  storeNA:"Saved on this device, in your browser's own storage. If you clear this site's data, your courses are erased.",
+  storeFull:"Your browser's storage is full, so the latest changes were not saved. Remove a lecture you no longer need, then try again.",
+  libCount:(n,m)=>`${n} file${n===1?"":"s"} in this course (up to ${m})`,
+  busy:"Another lecture is still being processed. Wait for it, or pause it first.",
+  tooMany:m=>`This course already has ${m} files. Start a new course or remove one.`,
+  tooBig:(mb,lim)=>`is ${mb} MB, which is too big (limit ${lim} MB). Split it or export fewer pages, then add it again.`,
+  tooLong:"This lecture is very long, so I kept the first part only.",
+  aiOff:"Bahrawy's AI isn't available right now, so the lecture is saved but not processed yet. Tap Continue processing later.",
+  statusReading:(a,b)=>`Reading page ${a} of ${b}`,statusReadingN:"Reading…",statusStruct:(a,b)=>`Structuring section ${a} of ${b}`,
+  statusFix:"Filling the gaps…",statusReady:"Ready",statusPaused:"Paused",statusNotDone:"Not processed yet",statusAttn:"Ready, with notes",
+  pause:"Pause",cont:"Continue processing",explainBtn:"Explain this whole lecture",details:"Details",up:"Move up",down:"Move down",
+  rename:"Rename",removeBtn:"Remove",saveName:"Save",kindLec:"Lecture",kindEx:"Exercises",
+  sizeLine:(k,s,c,mb)=>`${k} · ${s} section${s===1?"":"s"} · ${c}k characters${mb?` · ${mb}`:""}`,
+  covTitle:"Coverage check",covOk:(p,s)=>`Everything covered: ${s} section${s===1?"":"s"}${p?`, ${p} page${p===1?"":"s"} read`:""}.`,
+  covFailed:l=>`These pages could not be read: ${l}. Take a clearer photo of them, or paste their text.`,
+  covGaps:"These parts may be missing from my notes. Tap Fill the gaps to add them:",
+  covUnstruct:n=>`${n} section${n===1?"":"s"} not processed yet.`,
+  covFig:n=>`${n} page${n===1?"":"s"} with figures described by AI vision.`,
+  covImgs:n=>`${n} picture${n===1?"":"s"} inside the Word file could not be read.`,
+  fill:"Fill the gaps",recheck:"Check again",
+  probTitle:"Problems and exercises",probNone:"No problems found in this part.",walkBtn:"Walk me through it",similar:"Try a similar one",
+  hintsBtn:"Hints instead",solvedIn:"Solved in the lecture",unsolvedIn:"Not solved in the lecture",
+  pbAsked:"What is asked",pbIdea:"The idea or formula",pbSteps:"Step by step",pbAnswer:"Final answer",pbFail:"I couldn't work this one out. Try again in a moment.",
+  pbSimilar:"A similar problem",pbHints:"Hints for this one",
+  expTitle:"Explain this whole lecture",part:(a,b)=>`Part ${a} of ${b}`,cont2:"Continue",prev:"Previous part",back:"Back to my course",
+  expNotReady:"This lecture isn't fully processed yet, so the explanation may miss something. Open Details to finish the processing.",
+  expFail:"I couldn't explain this part this time. Try again in a moment.",retry:"Try again",expDone:"You went through the whole lecture. That was real work.",
+  testMe:"Test myself",mkCards:"Make flashcards",recallBtn:"Write what I learned",expEmpty:"I can't find the content of this lecture. Please upload it again.",
+  askTitle:"Ask about this lecture",askLead:"Type any question. I answer only from your own uploaded material and show you where it comes from.",
+  askWhich:"Where should I look?",askAll:"All the files in this course",askSel:n=>`The sections I selected (${n})`,askPh:"For example: what is the difference between...?",
+  askGo:"Ask",askNF:"I couldn't find this in your uploaded material, so I won't guess. Try other words, or check that the right lecture is uploaded.",
+  askFail:"I couldn't answer this time. Try again in a moment.",srcLabel:"Source",askShort:"Type a question first.",
+  rvTitle:"Review of your mock exam",rvSub:(a,b)=>`${a} question${a===1?"":"s"} · ${b} to look at again`,rvShowAll:"Show all questions",rvShowFocus:"Only the ones to look at",
+  rvAllGood:"You answered every question well. Here they all are.",rvOk:"Got it",rvPart:"Almost",rvMiss:"Not yet",rvSkip:"Skipped",rvQ:(i,n)=>`Question ${i} of ${n}`,
+  rvYou:"Your answer",rvNone:"(no answer)",rvRight:"Correct answer",rvGood:"A good answer",rvWhy:"Why",rvFrom:"From",rvCards:"Make flashcards from my mistakes",
+  rvCardsDone:n=>`Added ${n} card${n===1?"":"s"} to your deck.`,rvRetry:"Retry only the ones I missed",rvNoMiss:"Nothing to retry. Nice.",rvStudy:"Study the deck",
+  rvReopen:"My mock exams",rvOpen:"Open review",rvRelearn:"Re-learn this section",rvKind:"Take your time. This is for learning, not for judging you.",
+  rvSaved:"Saved with this exam. You can reopen it later from Exam prep.",rvNoSaved:"No saved mock exams yet.",
+  tooBigReq:"That request is too big. Pick fewer sections and try again."
+ },
+ fr:{
+  course:"Cours",newCourse:"Nouveau cours",delCourse:"Supprimer",delConfirm:"Touche encore pour supprimer ce cours",
+  figLabel:"Décrire les schémas et les pages scannées avec la vision IA (plus lent, plus de requêtes IA)",
+  store:(u,t)=>`Enregistré sur cet appareil, dans le stockage du navigateur (IndexedDB). ${u} utilisés sur environ ${t} disponibles. Si tu effaces les données de ce site, tes cours sont supprimés.`,
+  storeNA:"Enregistré sur cet appareil, dans le stockage du navigateur. Si tu effaces les données de ce site, tes cours sont supprimés.",
+  storeFull:"Le stockage de ton navigateur est plein, donc les derniers changements n'ont pas été enregistrés. Supprime un cours dont tu n'as plus besoin, puis réessaie.",
+  libCount:(n,m)=>`${n} fichier${n===1?"":"s"} dans ce cours (jusqu'à ${m})`,
+  busy:"Un autre cours est encore en traitement. Attends, ou mets-le en pause d'abord.",
+  tooMany:m=>`Ce cours a déjà ${m} fichiers. Crée un nouveau cours ou supprime un fichier.`,
+  tooBig:(mb,lim)=>`fait ${mb} Mo, c'est trop gros (limite ${lim} Mo). Découpe-le ou exporte moins de pages, puis ajoute-le à nouveau.`,
+  tooLong:"Ce cours est très long, donc j'ai gardé seulement le début.",
+  aiOff:"L'IA de Bahrawy n'est pas disponible pour l'instant : le cours est enregistré mais pas encore traité. Touche Continuer le traitement plus tard.",
+  statusReading:(a,b)=>`Lecture de la page ${a} sur ${b}`,statusReadingN:"Lecture…",statusStruct:(a,b)=>`Structuration de la section ${a} sur ${b}`,
+  statusFix:"Je comble les manques…",statusReady:"Prêt",statusPaused:"En pause",statusNotDone:"Pas encore traité",statusAttn:"Prêt, avec remarques",
+  pause:"Pause",cont:"Continuer le traitement",explainBtn:"Expliquer tout le cours",details:"Détails",up:"Monter",down:"Descendre",
+  rename:"Renommer",removeBtn:"Supprimer",saveName:"Enregistrer",kindLec:"Cours",kindEx:"Exercices",
+  sizeLine:(k,s,c,mb)=>`${k} · ${s} section${s===1?"":"s"} · ${c}k caractères${mb?` · ${mb}`:""}`,
+  covTitle:"Vérification de la couverture",covOk:(p,s)=>`Tout est couvert : ${s} section${s===1?"":"s"}${p?`, ${p} page${p===1?"":"s"} lue${p===1?"":"s"}`:""}.`,
+  covFailed:l=>`Ces pages n'ont pas pu être lues : ${l}. Prends-les en photo plus nettement, ou colle leur texte.`,
+  covGaps:"Ces passages manquent peut-être dans mes notes. Touche Combler les manques pour les ajouter :",
+  covUnstruct:n=>`${n} section${n===1?"":"s"} pas encore traitée${n===1?"":"s"}.`,
+  covFig:n=>`${n} page${n===1?"":"s"} avec schémas décrits par la vision IA.`,
+  covImgs:n=>`${n} image${n===1?"":"s"} dans le fichier Word n'${n===1?"a":"ont"} pas pu être lue${n===1?"":"s"}.`,
+  fill:"Combler les manques",recheck:"Revérifier",
+  probTitle:"Problèmes et exercices",probNone:"Aucun problème dans cette partie.",walkBtn:"Guide-moi pas à pas",similar:"Essayer un problème similaire",
+  hintsBtn:"Plutôt des indices",solvedIn:"Résolu dans le cours",unsolvedIn:"Non résolu dans le cours",
+  pbAsked:"Ce qui est demandé",pbIdea:"L'idée ou la formule",pbSteps:"Pas à pas",pbAnswer:"Réponse finale",pbFail:"Je n'ai pas réussi celui-ci. Réessaie dans un instant.",
+  pbSimilar:"Un problème similaire",pbHints:"Des indices pour celui-ci",
+  expTitle:"Expliquer tout le cours",part:(a,b)=>`Partie ${a} sur ${b}`,cont2:"Continuer",prev:"Partie précédente",back:"Retour à mon cours",
+  expNotReady:"Ce cours n'est pas encore entièrement traité, donc l'explication peut oublier quelque chose. Ouvre Détails pour terminer le traitement.",
+  expFail:"Je n'ai pas pu expliquer cette partie cette fois. Réessaie dans un instant.",retry:"Réessayer",expDone:"Tu as parcouru tout le cours. C'était un vrai travail.",
+  testMe:"Me tester",mkCards:"Faire des fiches",recallBtn:"Écrire ce que j'ai appris",expEmpty:"Je ne trouve pas le contenu de ce cours. Ajoute-le à nouveau.",
+  askTitle:"Poser une question sur ce cours",askLead:"Écris n'importe quelle question. Je réponds seulement avec ton propre cours et je montre d'où ça vient.",
+  askWhich:"Où dois-je chercher ?",askAll:"Tous les fichiers de ce cours",askSel:n=>`Les sections que j'ai choisies (${n})`,askPh:"Par exemple : quelle est la différence entre... ?",
+  askGo:"Demander",askNF:"Je n'ai pas trouvé ça dans ton cours, donc je ne vais pas deviner. Essaie d'autres mots, ou vérifie que le bon cours est ajouté.",
+  askFail:"Je n'ai pas pu répondre cette fois. Réessaie dans un instant.",srcLabel:"Source",askShort:"Écris d'abord une question.",
+  rvTitle:"Revue de ton examen blanc",rvSub:(a,b)=>`${a} question${a===1?"":"s"} · ${b} à revoir`,rvShowAll:"Voir toutes les questions",rvShowFocus:"Seulement celles à revoir",
+  rvAllGood:"Tu as bien répondu à toutes les questions. Les voici toutes.",rvOk:"Réussi",rvPart:"Presque",rvMiss:"Pas encore",rvSkip:"Passée",rvQ:(i,n)=>`Question ${i} sur ${n}`,
+  rvYou:"Ta réponse",rvNone:"(pas de réponse)",rvRight:"Bonne réponse",rvGood:"Une bonne réponse",rvWhy:"Pourquoi",rvFrom:"Vient de",rvCards:"Faire des fiches avec mes erreurs",
+  rvCardsDone:n=>`${n} fiche${n===1?"":"s"} ajoutée${n===1?"":"s"} à ton paquet.`,rvRetry:"Refaire seulement celles que j'ai ratées",rvNoMiss:"Rien à refaire. Bravo.",rvStudy:"Réviser le paquet",
+  rvReopen:"Mes examens blancs",rvOpen:"Ouvrir la revue",rvRelearn:"Réapprendre cette section",rvKind:"Prends ton temps. C'est pour apprendre, pas pour te juger.",
+  rvSaved:"Enregistré avec cet examen. Tu peux le rouvrir plus tard depuis Préparer l'examen.",rvNoSaved:"Pas encore d'examen blanc enregistré.",
+  tooBigReq:"Cette demande est trop grosse. Choisis moins de sections et réessaie."
+ },
+ ar:{
+  course:"الكورس",newCourse:"كورس جديد",delCourse:"احذف",delConfirm:"اضغط تاني عشان تحذف الكورس ده",
+  figLabel:"وصف الرسومات والصفحات الممسوحة بالرؤية بالذكاء الاصطناعي (أبطأ وبيستهلك طلبات أكتر)",
+  store:(u,t)=>`محفوظ على جهازك ده، في تخزين المتصفح (IndexedDB). مستخدم ${u} من حوالي ${t} متاحين. لو مسحت بيانات الموقع، الكورسات هتتمسح.`,
+  storeNA:"محفوظ على جهازك ده، في تخزين المتصفح. لو مسحت بيانات الموقع، الكورسات هتتمسح.",
+  storeFull:"تخزين المتصفح امتلى، فآخر التغييرات ما اتحفظتش. احذف محاضرة مش محتاجها وجرّب تاني.",
+  libCount:(n,m)=>`${n} ملف في الكورس ده (لحد ${m})`,
+  busy:"في محاضرة تانية لسه بتتعالج. استنى لحد ما تخلص أو وقّفها الأول.",
+  tooMany:m=>`الكورس ده فيه ${m} ملف بالفعل. ابدأ كورس جديد أو احذف ملف.`,
+  tooBig:(mb,lim)=>`حجمه ${mb} ميجا وده كبير جدًا (الحد ${lim} ميجا). قسّمه أو صدّر صفحات أقل وارفعه تاني.`,
+  tooLong:"المحاضرة دي طويلة جدًا، فاحتفظت بأول جزء بس.",
+  aiOff:"ذكاء بحراوي مش متاح دلوقتي، فالمحاضرة اتحفظت بس لسه ما اتعالجتش. اضغط كمّل المعالجة بعدين.",
+  statusReading:(a,b)=>`بقرا الصفحة ${a} من ${b}`,statusReadingN:"بقرا…",statusStruct:(a,b)=>`بنظّم الجزء ${a} من ${b}`,
+  statusFix:"بسدّ الثغرات…",statusReady:"جاهز",statusPaused:"واقف مؤقتًا",statusNotDone:"لسه ما اتعالجتش",statusAttn:"جاهز، مع ملاحظات",
+  pause:"وقّف",cont:"كمّل المعالجة",explainBtn:"اشرح المحاضرة كلها",details:"التفاصيل",up:"فوق",down:"تحت",
+  rename:"غيّر الاسم",removeBtn:"احذف",saveName:"احفظ",kindLec:"محاضرة",kindEx:"تمارين",
+  sizeLine:(k,s,c,mb)=>`${k} · ${s} جزء · ${c} ألف حرف${mb?` · ${mb}`:""}`,
+  covTitle:"فحص التغطية",covOk:(p,s)=>`كله متغطي: ${s} جزء${p?`، وقريت ${p} صفحة`:""}.`,
+  covFailed:l=>`الصفحات دي ما اتقريتش: ${l}. صوّرها بوضوح أكتر أو الصق نصها.`,
+  covGaps:"الأجزاء دي ممكن تكون ناقصة من ملاحظاتي. اضغط سدّ الثغرات عشان أضيفها:",
+  covUnstruct:n=>`${n} جزء لسه ما اتعالجش.`,
+  covFig:n=>`${n} صفحة فيها رسومات اتوصفت بالرؤية بالذكاء الاصطناعي.`,
+  covImgs:n=>`${n} صورة جوه ملف الوورد ما اتقريتش.`,
+  fill:"سدّ الثغرات",recheck:"افحص تاني",
+  probTitle:"المسائل والتمارين",probNone:"مفيش مسائل في الجزء ده.",walkBtn:"وريني الحل خطوة خطوة",similar:"جرّب مسألة شبهها",
+  hintsBtn:"تلميحات بدل الحل",solvedIn:"محلولة في المحاضرة",unsolvedIn:"مش محلولة في المحاضرة",
+  pbAsked:"المطلوب",pbIdea:"الفكرة أو القانون",pbSteps:"خطوة خطوة",pbAnswer:"الإجابة النهائية",pbFail:"معرفتش أحل المسألة دي. جرّب تاني بعد شوية.",
+  pbSimilar:"مسألة شبهها",pbHints:"تلميحات للمسألة دي",
+  expTitle:"اشرح المحاضرة كلها",part:(a,b)=>`الجزء ${a} من ${b}`,cont2:"كمّل",prev:"الجزء اللي فات",back:"ارجع للكورس",
+  expNotReady:"المحاضرة دي لسه ما اتعالجتش بالكامل، فالشرح ممكن يفوّت حاجة. افتح التفاصيل وكمّل المعالجة.",
+  expFail:"معرفتش أشرح الجزء ده المرة دي. جرّب تاني بعد شوية.",retry:"جرّب تاني",expDone:"خلّصت المحاضرة كلها. مجهود حقيقي.",
+  testMe:"اختبرني",mkCards:"اعمل كروت",recallBtn:"اكتب اللي اتعلمته",expEmpty:"مش لاقي محتوى المحاضرة دي. ارفعها تاني.",
+  askTitle:"اسأل عن المحاضرة",askLead:"اكتب أي سؤال. بجاوب من المادة اللي رفعتها بس، وبوريك جاية منين.",
+  askWhich:"أدوّر فين؟",askAll:"كل الملفات في الكورس ده",askSel:n=>`الأجزاء اللي اخترتها (${n})`,askPh:"مثلًا: إيه الفرق بين ... و ...؟",
+  askGo:"اسأل",askNF:"ما لقيتش ده في المادة اللي رفعتها، فمش هخمّن. جرّب كلمات تانية أو اتأكد إن المحاضرة الصح مرفوعة.",
+  askFail:"معرفتش أجاوب المرة دي. جرّب تاني بعد شوية.",srcLabel:"المصدر",askShort:"اكتب سؤال الأول.",
+  rvTitle:"مراجعة الامتحان التجريبي",rvSub:(a,b)=>`${a} سؤال · ${b} محتاجين مراجعة`,rvShowAll:"اعرض كل الأسئلة",rvShowFocus:"المحتاجة مراجعة بس",
+  rvAllGood:"جاوبت كل الأسئلة كويس. دي كلها.",rvOk:"تمام",rvPart:"قريب",rvMiss:"لسه",rvSkip:"اتخطى",rvQ:(i,n)=>`السؤال ${i} من ${n}`,
+  rvYou:"إجابتك",rvNone:"(مفيش إجابة)",rvRight:"الإجابة الصح",rvGood:"إجابة كويسة",rvWhy:"ليه",rvFrom:"من",rvCards:"اعمل كروت من أخطائي",
+  rvCardsDone:n=>`اتضاف ${n} كارت للمجموعة.`,rvRetry:"أعيد اللي فاتني بس",rvNoMiss:"مفيش حاجة تتعاد. حلو.",rvStudy:"ذاكر المجموعة",
+  rvReopen:"امتحاناتي التجريبية",rvOpen:"افتح المراجعة",rvRelearn:"اتعلم الجزء ده تاني",rvKind:"خد وقتك. ده للتعلم مش للحكم عليك.",
+  rvSaved:"اتحفظت مع الامتحان. تقدر تفتحها بعدين من تحضير الامتحان.",rvNoSaved:"مفيش امتحانات تجريبية محفوظة لسه.",
+  tooBigReq:"الطلب ده كبير أوي. اختار أجزاء أقل وجرّب تاني."
+ }
+};
+const ulang=t=>P.lang!=="auto"&&R[P.lang]?P.lang:detectLang((t&&t.length>=30?t:"")||(C.files[0]&&C.files[0].chunks[0]?C.files[0].chunks[0].text:"")||"");
+const xs=(k,lg,...a)=>{const v=(XS[lg]||XS.en)[k];return typeof v==="function"?v(...a):v;};
+
+/* --- storage: IndexedDB (hundreds of MB), falling back to localStorage --- */
+const DB=(()=>{
+  let dbp=null;
+  const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("bahrawy",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}}));
+  const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction("kv",mode),rq=fn(t.objectStore("kv"));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));
+  return {
+    async get(k){try{return await tx("readonly",s=>s.get(k));}catch(e){return LS.get("bahrawy.kv."+k,undefined);}},
+    async set(k,v){try{await tx("readwrite",s=>s.put(v,k));return true;}catch(e){try{localStorage.setItem("bahrawy.kv."+k,JSON.stringify(v));return true;}catch(e2){return false;}}},
+    async del(k){try{await tx("readwrite",s=>s.delete(k));}catch(e){}try{localStorage.removeItem("bahrawy.kv."+k);}catch(e2){}}
+  };
+})();
+const MAX_FILES=60,MAX_FILE_MB=60,MAX_CHARS=1500000,FIG_CAP=25;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=()=>"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const shortName=n=>n.length>28?n.slice(0,25)+"…":n;
+const newCourse=name=>({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name||"",files:[],deck:[],mistakes:[],plan:null,done:{},exams:[]});
+let C=newCourse(""),IDS=[],NAMES={},SEL=new Set();
 const allChunks=()=>C.files.flatMap(f=>f.chunks);
 const chunkById=id=>allChunks().find(c=>c.id===id);
-function persist(){try{localStorage.setItem("bahrawy.course",JSON.stringify(C));$("#saveWarn").hidden=true;}catch(e){$("#saveWarn").hidden=false;}}
-function cstat(m){$("#cStatus").textContent=m||"";}
+const fileOf=c=>C.files.find(f=>f.chunks.includes(c));
+function cstat(m){const e=$("#cStatus");if(e)e.textContent=m||"";}
+function normFile(f){
+  f.id=f.id||uid();f.title=f.title||f.name;f.status=f.status||"ready";f.size=f.size||0;f.cov=f.cov||null;f.walk=f.walk||null;f.pages=f.pages||[];
+  f.chars=f.chars||f.chunks.reduce((a,c)=>a+c.text.length,0);
+  if(f.status==="ready"&&f.chunks.some(c=>!c.s))f.status="paused";   // lectures saved before the new processing: offer to process them
+  return f;
+}
+let pt=null;
+function persist(){clearTimeout(pt);pt=setTimeout(flush,350);}
+async function flush(){
+  clearTimeout(pt);pt=null;
+  NAMES[C.id]=C.name||NAMES[C.id]||"Course";if(!IDS.includes(C.id))IDS.push(C.id);
+  const a=await DB.set("course:"+C.id,C),b=await DB.set("index",{cur:C.id,ids:IDS,names:NAMES});
+  const w=$("#saveWarn");if(w){w.hidden=!!(a&&b);w.textContent=xs("storeFull",ulang(""));}
+  refreshStorage();
+}
+addEventListener("pagehide",()=>{if(pt)flush();});
+const mbOf=n=>n>=1073741824?(n/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(n/1048576))+" MB";
+async function refreshStorage(){
+  const el=$("#storeInfo");if(!el)return;const lg=ulang("");
+  let t=xs("storeNA",lg);
+  try{const e=await navigator.storage.estimate();if(e&&e.quota)t=xs("store",lg,mbOf(e.usage||0),mbOf(e.quota));}catch(err){}
+  el.textContent=xs("libCount",lg,C.files.length,MAX_FILES)+". "+t;el.dir="auto";
+}
+function afterCourseLoad(){
+  C.files.forEach(normFile);
+  C.files.forEach(f=>{if(f.status==="reading"||f.status==="structuring")f.status="paused";});   // interrupted: can be continued
+  SEL=new Set(allChunks().map(c=>c.id));
+  $("#cName").value=C.name||"";renderCourseBar();renderLibrary();refreshStorage();
+  if(window.renderHome)renderHome();
+}
+async function initCourses(){
+  const idx=await DB.get("index");let cur=null;
+  if(idx&&idx.ids&&idx.ids.length){IDS=idx.ids.slice();NAMES=idx.names||{};cur=await DB.get("course:"+(idx.cur||IDS[0]));}
+  if(!cur){
+    const old=LS.get("bahrawy.course",null);               // lectures saved by the earlier version of the app
+    cur=Object.assign(newCourse(old&&old.name||""),old||{});cur.id=newCourse().id;IDS=[cur.id];NAMES={};
+    C=cur;afterCourseLoad();await flush();
+    if(old)try{localStorage.removeItem("bahrawy.course");}catch(e){}
+    return;
+  }
+  C=Object.assign(newCourse(""),cur);if(!IDS.includes(C.id))IDS.unshift(C.id);
+  afterCourseLoad();
+}
+let delArm=null;
+function renderCourseBar(){
+  const sel=$("#cSel");if(!sel)return;
+  sel.replaceChildren(...IDS.map(id=>h("option",{value:id,text:(id===C.id?C.name:NAMES[id])||"Course"})));sel.value=C.id;
+  const lg=ulang(C.name);$("#cNew").textContent=xs("newCourse",lg);if(!delArm)$("#cDel").textContent=xs("delCourse",lg);$("#cFigL").textContent=xs("figLabel",lg);
+}
+async function switchCourse(id){
+  await flush();const c=await DB.get("course:"+id);if(!c)return;
+  C=Object.assign(newCourse(""),c);afterCourseLoad();await flush();
+}
+$("#cSel").onchange=e=>switchCourse(e.target.value);
+$("#cNew").onclick=async()=>{await flush();C=newCourse("");IDS.push(C.id);NAMES[C.id]="";afterCourseLoad();await flush();cstat("");};
+$("#cDel").onclick=async e=>{
+  const b=e.currentTarget,lg=ulang(C.name);
+  if(!delArm){delArm=setTimeout(()=>{delArm=null;b.textContent=xs("delCourse",lg);},4000);b.textContent=xs("delConfirm",lg);return;}
+  clearTimeout(delArm);delArm=null;b.textContent=xs("delCourse",lg);
+  const gone=C.id;await DB.del("course:"+gone);IDS=IDS.filter(i=>i!==gone);delete NAMES[gone];
+  if(!IDS.length){C=newCourse("");IDS=[C.id];afterCourseLoad();await flush();}else await switchCourse(IDS[0]);
+};
+$("#cName").oninput=()=>{C.name=$("#cName").value.trim();NAMES[C.id]=C.name;renderCourseBar();persist();};
 
 /* --- reading files --- */
 const loaded={};
@@ -1261,76 +1489,288 @@ function loadScript(url){
 const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
 const PDFW="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const MAMMOTH="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
-function pack(fname,kind,units,isPdf){
-  const out=[];let buf="",first=null,last=null,idx=0;
+let JOB={cancel:false,busy:false},PRG={};
+function prog(id,text,frac){PRG[id]={text,frac};paintProg(id);}
+function paintProg(id){
+  document.querySelectorAll(`[data-prog="${id}"]`).forEach(el=>{const p=PRG[id];if(!p){el.hidden=true;return;}el.hidden=false;
+    const t=el.querySelector(".ptxt"),i=el.querySelector("i");if(t)t.textContent=p.text;if(i)i.style.width=Math.round((p.frac||0)*100)+"%";});
+}
+/* a call that waits and retries politely when the server asks us to slow down */
+async function aiRetry(fn){
+  for(let i=0;i<3;i++){
+    try{return await fn();}
+    catch(e){const c=e&&e.code;if(JOB.cancel||i===2||!(c==="rate_limited"||c==="timeout"||c==="unavailable"||c==="empty"))throw e;await sleep(i?20000:10000);}
+  }
+}
+async function askRaw(prompt,{tier="default",ms=60000}={}){
+  if(!sample||aiDead) throw {code:"unavailable"};
+  if(prompt.length>55000) throw {code:"too_big"};
+  const r=await Promise.race([sample([{role:"user",content:prompt}],{modelTier:tier,cache:false}),new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))]);
+  const t=(r&&r.text||"").trim();if(!t)throw {code:"empty"};return t;
+}
+const VISION={
+  scan:"Transcribe ALL the text on this page of course material exactly, in reading order. Write formulas and equations as plain readable text (use ², √, ×, ÷, fractions like 3/4). Write tables as rows with ' | ' between cells. Describe every diagram, figure or graph in words inside [Figure: ...] brackets. Mark headings with '# ' at the start of the line. Output the plain text only. If the page is blank or unreadable, reply exactly: NONE",
+  fig:"This page of course material has figures, diagrams, graphs or tables. Describe ONLY those figures in words: what they show, every label, number and axis, and what the lecturer is illustrating. Write each one as [Figure: ...]. Write tables as rows with ' | ' between cells. If there is no real figure, graph or table (only logos or decoration), reply exactly: NONE"
+};
+async function visionRead(blob,how){
+  const r=await aiRetry(()=>Promise.race([sample(VISION[how],{images:[blob],modelTier:"default",cache:false}),new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),70000))]));
+  const t=(r&&r.text||"").trim();return /^NONE\b/i.test(t)?"":t;
+}
+async function renderPage(pg){
+  const v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1700/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc});
+  const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+  return await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));
+}
+/* pdf.js text items -> lines; large text becomes a heading line starting with "# " */
+function linesFrom(tc){
+  const lines=[];let cur="",y=null,size=0;
+  for(const it of tc.items){
+    if(it.str===undefined)continue;
+    const yy=Math.round(it.transform[5]);
+    if(y!==null&&Math.abs(yy-y)>3){lines.push({t:cur.trim(),size});cur="";size=0;}
+    y=yy;cur+=it.str+(it.hasEOL?" ":"");size=Math.max(size,it.height||Math.abs(it.transform[3])||0);
+  }
+  lines.push({t:cur.trim(),size});
+  const real=lines.filter(l=>l.t);if(!real.length)return "";
+  const sizes=real.map(l=>l.size).sort((a,b)=>a-b),med=sizes[Math.floor(sizes.length/2)]||0;
+  return real.map(l=>(med&&l.size>=med*1.25&&l.t.length<=90&&!/[.;,]$/.test(l.t))?"# "+l.t:l.t).join("\n");
+}
+const HEAD_WORDS=/^(chapter|section|lecture|part|unit|chapitre|partie|cours|séance|seance|الفصل|الباب|المحاضرة|الدرس|القسم)\b/i;
+function headingOf(line,prevBlank){
+  let m=line.match(/^#{1,6}\s+(.+)/);if(m)return m[1].trim();
+  if(line.length>80||/[.;,]$/.test(line))return "";
+  if(HEAD_WORDS.test(line))return line;
+  if(/^\d+(\.\d+){0,3}[\).]?\s+\S/.test(line)&&line.split(/\s+/).length<=9&&!/[?:]$/.test(line)&&prevBlank)return line;
+  const letters=line.replace(/[^\p{L}]/gu,"");
+  if(letters.length>=4&&line.length<=60&&letters===letters.toUpperCase()&&letters!==letters.toLowerCase())return line;
+  if(prevBlank&&line.length<=55&&line.split(/\s+/).length<=7&&/^[\p{Lu}\p{Lo}]/u.test(line)&&!/[?!]$/.test(line))return line;
+  return "";
+}
+/* split into sections by the lecture's own headings and pages; every section remembers its pages */
+function buildChunks(file,kind,units,isPdf){
+  const out=[],seen=new Set(),sn=shortName(file.title||file.name);let cur=null,idx=0;
   const flush=()=>{
-    if(!buf.trim()) return; idx++;
-    const head=buf.trim().split("\n")[0].replace(/\s+/g," ").slice(0,60);
-    out.push({id:fname+"#"+idx+"#"+Math.random().toString(36).slice(2,6),file:fname,kind,
-      label:isPdf?`${fname} · p.${first}${last!==first?"–"+last:""}`:`${fname} · part ${idx}`,head,text:buf.trim()});
-    buf="";first=null;
+    if(cur&&cur.buf.trim()){
+      idx++;let head=cur.head||"";const base=head||("part "+idx);let lab=base,k=2;
+      const pg=isPdf?` · p.${cur.first}${cur.last!==cur.first?"–"+cur.last:""}`:"";
+      while(seen.has(sn+" · "+lab+pg)){lab=base+" ("+k+")";k++;}
+      seen.add(sn+" · "+lab+pg);
+      out.push({id:file.id+"#"+idx+"#"+Math.random().toString(36).slice(2,6),file:file.name,kind,label:`${sn} · ${lab}${pg}`,head:(head||buf1(cur.buf)).slice(0,60),text:cur.buf.trim(),pages:isPdf?[cur.first,cur.last]:null});
+    }
+    cur=null;
   };
-  units.forEach(u=>{if(!u.text||!u.text.trim())return;if(first===null)first=u.n;last=u.n;buf+=u.text.trim()+"\n\n";if(buf.length>=2500)flush();});
-  flush();return out;
-}
-const paras=t=>t.split(/\n{2,}/).map((x,i)=>({n:i+1,text:x}));
-async function readFile(file,kind){
-  const name=file.name,ext=(name.split(".").pop()||"").toLowerCase();
-  if(["txt","md","csv"].includes(ext)||file.type.startsWith("text/")) return pack(name,kind,paras(await file.text()),false);
-  if(ext==="pdf"){
-    await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;
-    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-    const units=[];
-    for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();units.push({n:p,text:tc.items.map(i=>i.str).join(" ")});}
-    const total=units.reduce((a,u)=>a+u.text.length,0);
-    if(total<40*doc.numPages) throw new Error("scanned");
-    return pack(name,kind,units,true);
-  }
-  if(ext==="docx"){
-    await loadScript(MAMMOTH);
-    const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
-    return pack(name,kind,paras(r.value),false);
-  }
-  if(file.type.startsWith("image/")){
-    if(!sample||aiDead) throw new Error("noai");
-    const lim=sample.limits?await sample.limits():null;
-    if(!lim||!lim.images) throw new Error("noimg");
-    const r=await sample("Transcribe all the text on this image of course material, including formulas written in plain text. Briefly describe any diagram in square brackets. Output the plain text only.",{images:[file],modelTier:"default",cache:false});
-    return pack(name,kind,[{n:1,text:r.text||""}],false);
-  }
-  if(["ppt","pptx"].includes(ext)) throw new Error("pptx");
-  throw new Error("type");
-}
-async function addFiles(files){
-  const kind=$("#cKind").value;
-  for(const f of files){
-    cstat(`Reading ${f.name}…`);
-    try{
-      const chunks=await readFile(f,kind);
-      if(!chunks.length) throw new Error("empty");
-      C.files.push({id:Date.now()+Math.random(),name:f.name,kind,chunks});
-      chunks.forEach(c=>SEL.add(c.id));
-      cstat(`Added ${f.name}: ${chunks.length} section${chunks.length>1?"s":""}.`);
-    }catch(e){
-      const m={scanned:"looks like a scanned PDF with no text. Upload photos of the pages instead, or paste the text.",pptx:"is PowerPoint. Please export it as PDF and upload that.",
-        noai:"is an image, and reading images needs Bahrawy's AI, which isn't available here.",noimg:"is an image, and image reading isn't available here. Paste the text instead.",
-        empty:"has no readable text.",type:"isn't a type I can read. Try PDF, .docx, .txt or an image."}[e.message]||"could not be read here. Try pasting the text instead.";
-      cstat(`${f.name} ${m}`);
+  const buf1=b=>b.trim().split("\n")[0].replace(/\s+/g," ");
+  for(const u of units){
+    let prevBlank=true;
+    for(const raw of String(u.text||"").split("\n")){
+      const line=raw.trim();
+      if(!line){prevBlank=true;if(cur)cur.buf+="\n";continue;}
+      const hd=headingOf(line,prevBlank);prevBlank=false;
+      if(hd){
+        if(cur&&cur.buf.trim().length>=350)flush();
+        if(!cur)cur={head:hd,first:u.n,last:u.n,buf:""};else if(!cur.head)cur.head=hd;
+        cur.buf+=hd+"\n";cur.last=u.n;continue;
+      }
+      if(!cur)cur={head:"",first:u.n,last:u.n,buf:""};
+      cur.buf+=line.replace(/^#\s+/,"")+"\n";cur.last=u.n;
+      if(cur.buf.length>=4200)flush();
     }
   }
+  flush();return out;
+}
+async function readPdf(file,rec,opt){
+  await loadScript(PDFJS);pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  rec.pageCount=doc.numPages;rec.pages=rec.pages||[];rec.figSent=rec.figSent||0;
+  const have=new Set(rec.pages.map(p=>p.n)),canAI=sample&&!aiDead;
+  for(let p=1;p<=doc.numPages;p++){
+    if(JOB.cancel)return false;
+    if(have.has(p))continue;
+    prog(rec.id,xs("statusReading",ulang(rec.name),p,doc.numPages),(p-1)/doc.numPages);
+    const pg=await doc.getPage(p);let text=linesFrom(await pg.getTextContent()),how="text";
+    const thin=text.replace(/\s/g,"").length<80;
+    let hasImg=false;
+    if(!thin&&opt.figures&&canAI&&rec.figSent<FIG_CAP&&text.length<900){
+      try{const ops=await pg.getOperatorList(),O=pdfjsLib.OPS;hasImg=ops.fnArray.some(f=>f===O.paintImageXObject||f===O.paintInlineImageXObject||f===O.paintJpegXObject);}catch(e){}
+    }
+    if(thin){
+      how="failed";
+      if(canAI&&opt.figures!==null){
+        try{const t=await visionRead(await renderPage(pg),"scan");if(t.replace(/\s/g,"").length>=15){text=t;how="vision";rec.figSent++;}}catch(e){}
+      }
+    }else if(hasImg){
+      try{const t=await visionRead(await renderPage(pg),"fig");rec.figSent++;if(t){text+="\n"+t;how="fig";}}catch(e){}
+    }
+    rec.pages.push({n:p,text:how==="failed"?"":text,how});
+    if(p%3===0)persist();
+  }
+  return true;
+}
+async function readDocx(file,rec,opt){
+  await loadScript(MAMMOTH);
+  const r=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
+  const doc=new DOMParser().parseFromString(r.value,"text/html"),lines=[];let imgs=0,sent=0;
+  const canAI=sample&&!aiDead&&opt.figures;
+  const walk=async el=>{
+    for(const n of [...el.children]){
+      const t=n.tagName;
+      if(/^H[1-6]$/.test(t)){lines.push("","# "+n.textContent.trim(),"");}
+      else if(t==="TABLE"){for(const tr of n.querySelectorAll("tr"))lines.push([...tr.children].map(c=>c.textContent.trim()).join(" | "));lines.push("");}
+      else if(t==="UL"||t==="OL"){for(const li of n.children)lines.push("• "+li.textContent.trim());lines.push("");}
+      else{
+        const im=[...n.querySelectorAll("img")];
+        if(n.textContent.trim())lines.push(n.textContent.trim(),"");
+        for(const i of im){imgs++;
+          if(canAI&&sent<12&&/^data:image\/(png|jpe?g|webp)/.test(i.src||"")){
+            try{const b=await (await fetch(i.src)).blob();const d=await visionRead(b,"fig");sent++;if(d)lines.push(d,"");else imgs--;}catch(e){}
+          }
+        }
+      }
+    }
+  };
+  await walk(doc.body);
+  rec.figSent=sent;rec.skippedImages=Math.max(0,imgs-sent);
+  return [{n:1,text:lines.join("\n")}];
+}
+async function readFileUnits(file,rec,opt){
+  const name=file.name,ext=(name.split(".").pop()||"").toLowerCase();
+  if(["txt","md","csv"].includes(ext)||file.type.startsWith("text/"))return {units:[{n:1,text:await file.text()}],pdf:false};
+  if(ext==="pdf"){const ok=await readPdf(file,rec,opt);if(!ok)return null;return {units:rec.pages.filter(p=>p.text).map(p=>({n:p.n,text:p.text})),pdf:true};}
+  if(ext==="docx")return {units:await readDocx(file,rec,opt),pdf:false};
+  if(file.type.startsWith("image/")){
+    if(!sample||aiDead)throw new Error("noai");
+    prog(rec.id,xs("statusReadingN",ulang("")),0.2);
+    const t=await visionRead(file,"scan");if(!t)throw new Error("empty");
+    return {units:[{n:1,text:t}],pdf:false};
+  }
+  if(["ppt","pptx"].includes(ext))throw new Error("pptx");
+  throw new Error("type");
+}
+/* --- structuring: one record per section, made once and reused by every feature --- */
+const recText=c=>{
+  const s=c.s;if(!s)return "";
+  const L=[];if(s.topic)L.push("Topic: "+s.topic);
+  if(s.defs&&s.defs.length)L.push("Definitions: "+s.defs.map(d=>d.t+": "+d.d).join(" | "));
+  if(s.points&&s.points.length)L.push("Key points: "+s.points.join(" | "));
+  if(s.formulas&&s.formulas.length)L.push("Formulas: "+s.formulas.join(" | "));
+  if(s.examples&&s.examples.length)L.push("Worked examples: "+s.examples.join(" | "));
+  if(s.problems&&s.problems.length)L.push("Problems: "+s.problems.map(p=>p.q+(p.solved&&p.a?" => "+p.a:" (not solved in the lecture)")).join(" | "));
+  if(s.stress&&s.stress.length)L.push("Stressed by the lecturer: "+s.stress.join(" | "));
+  return L.join("\n");
+};
+async function structureBatch(chunks,extra){
+  const body=chunks.map((c,i)=>`[S${i+1}] (${c.label})\n${c.text}`).join("\n\n");
+  const prompt=`LECTURE SECTIONS (use ONLY this text; each starts with its id in brackets):\n${body}\n${extra?`ALSO make sure these sentences from the text are fully covered in the records: ${extra.join(" / ")}\n`:""}TASK: For EACH section write a structured study record. Leave NOTHING out: include EVERY definition, formula and equation (copy them exactly), every table row, every solved example with its working, every problem or exercise (solved or not), and everything the lecturer stresses (look for words like important, remember, note, warning, exam, do not forget). Describe diagrams and figures in words. Write math as plain readable text (², √, ×, ÷, ≤, fractions like 3/4). Use the same language as the text. Never add anything that is not in the text.\nFields: "topic" (short title), "defs" (term and meaning), "points" (all key points, one short sentence each), "formulas", "examples" (worked examples, each with its steps and result), "problems" (the full statement, "solved" true only if the lecture gives its solution, "a" the final answer or empty), "stress".\nReturn ONLY JSON: {"records":[{"id":"S1","topic":"","defs":[{"t":"","d":""}],"points":[""],"formulas":[""],"examples":[""],"problems":[{"q":"","solved":true,"a":""}],"stress":[""]}]}`;
+  const raw=await aiRetry(()=>askRaw(prompt,{tier:"complex",ms:120000}));
+  const j=parseJSON(raw),out={};
+  if(j&&Array.isArray(j.records))j.records.forEach(r=>{const m=String(r.id||"").match(/S(\d+)/);const c=m&&chunks[+m[1]-1];if(c)out[c.id]={topic:r.topic||"",defs:r.defs||[],points:r.points||[],formulas:r.formulas||[],examples:r.examples||[],problems:r.problems||[],stress:r.stress||[]};});
+  return out;
+}
+async function structureFile(rec){
+  if(!sample||aiDead){rec.status="paused";return false;}
+  rec.status="structuring";
+  const todo=rec.chunks.filter(c=>!c.s),batches=[];let b=[],len=0,done=rec.chunks.length-todo.length;
+  for(const c of todo){if(b.length&&(b.length>=3||len+c.text.length>9000)){batches.push(b);b=[];len=0;}b.push(c);len+=c.text.length;}
+  if(b.length)batches.push(b);
+  for(const bt of batches){
+    if(JOB.cancel){rec.status="paused";return false;}
+    prog(rec.id,xs("statusStruct",ulang(rec.chunks[0].text),done+1,rec.chunks.length),done/rec.chunks.length);
+    let got={};try{got=await structureBatch(bt);}catch(e){got={};}
+    bt.forEach(c=>{if(got[c.id]){c.s=got[c.id];delete c.sFail;}else c.sFail=true;});
+    done+=bt.length;persist();
+  }
+  return finishFile(rec);
+}
+const sentencesOf=t=>t.replace(/\s+/g," ").split(/(?<=[.!?؟:;])\s+/).map(s=>s.trim()).filter(s=>s.length>25);
+const keyWords=t=>[...new Set(normQ(t).split(" ").filter(w=>w.length>=4||/\d/.test(w)))];
+/* coverage: compares every sentence of the source with the notes made from it, and lists what looks skipped */
+function covCheck(rec){
+  const failed=(rec.pages||[]).filter(p=>p.how==="failed").map(p=>p.n),gaps=[];let structured=0;
+  rec.chunks.forEach(c=>{
+    if(!c.s){gaps.push({id:c.id,label:c.label,missing:[],unstructured:true});return;}
+    structured++;
+    const rt=normQ(recText(c)),miss=[];
+    sentencesOf(c.text).forEach(s=>{const w=keyWords(s);if(w.length<4)return;if(w.filter(k=>rt.includes(k)).length/w.length<0.5)miss.push(s.slice(0,170));});
+    if(miss.length)gaps.push({id:c.id,label:c.label,missing:miss.slice(0,6)});
+  });
+  return {at:Date.now(),pageCount:rec.pageCount||0,pagesRead:(rec.pages||[]).filter(p=>p.how!=="failed"&&p.text).length,failed,sections:rec.chunks.length,structured,gaps,
+    figures:rec.figSent||0,skippedImages:rec.skippedImages||0,ok:!failed.length&&!gaps.length&&structured===rec.chunks.length};
+}
+function finishFile(rec){
+  rec.cov=covCheck(rec);rec.status=rec.cov.ok?"ready":"attention";PRG[rec.id]=null;paintProg(rec.id);persist();return true;
+}
+async function fillGaps(rec){
+  if(JOB.busy)return;JOB.busy=true;JOB.cancel=false;rec.status="structuring";renderLibrary();
+  try{
+    const todo=(rec.cov&&rec.cov.gaps||[]).map(g=>({g,c:rec.chunks.find(c=>c.id===g.id)})).filter(x=>x.c);let i=0;
+    for(const {g,c} of todo){
+      if(JOB.cancel)break;prog(rec.id,xs("statusFix",ulang(c.text)),i/todo.length);i++;
+      try{const got=await structureBatch([c],g.missing.length?g.missing:null);if(got[c.id]){c.s=got[c.id];delete c.sFail;}}catch(e){}
+      persist();
+    }
+  }finally{JOB.busy=false;}
+  finishFile(rec);renderLibrary();
+}
+async function continueFile(rec){
+  if(JOB.busy){cstat(xs("busy",ulang("")));return;}
+  JOB.busy=true;JOB.cancel=false;renderLibrary();
+  try{
+    if(rec.pageCount&&rec.pages&&rec.pages.length<rec.pageCount){cstat(xs("aiOff",ulang("")).length?"":"");}
+    await structureFile(rec);
+  }finally{JOB.busy=false;}
+  renderLibrary();
+}
+async function addFiles(files){
+  const lg0=ulang("");
+  if(JOB.busy){cstat(xs("busy",lg0));return;}
+  const kind=$("#cKind").value,opt={figures:$("#cFig").checked};
+  JOB.busy=true;JOB.cancel=false;
+  try{
+    for(const f of files){
+      if(JOB.cancel)break;
+      const ext=(f.name.split(".").pop()||"").toLowerCase();
+      if(C.files.length>=MAX_FILES&&!C.files.some(r=>r.sig===f.name+"|"+f.size)){cstat(xs("tooMany",lg0,MAX_FILES));break;}
+      if(f.size>MAX_FILE_MB*1048576){cstat(`${f.name} ${xs("tooBig",lg0,Math.round(f.size/1048576),MAX_FILE_MB)}`);continue;}
+      const sig=f.name+"|"+f.size;
+      let rec=C.files.find(r=>r.sig===sig&&r.status==="paused"&&r.pageCount&&r.pages&&r.pages.length<r.pageCount);   // same PDF again: carry on where it stopped
+      const resumed=!!rec;
+      if(!rec){rec={id:uid(),name:f.name,title:f.name,kind,sig,size:f.size,status:"reading",chunks:[],pages:[],pageCount:0,chars:0,addedAt:Date.now(),cov:null,walk:null};C.files.push(rec);}
+      rec.status="reading";renderLibrary();cstat(`${f.name}…`);
+      try{
+        const r=await readFileUnits(f,rec,opt);
+        if(!r){rec.status="paused";persist();cstat("");break;}
+        let chunks=buildChunks(rec,rec.kind,r.units,r.pdf);
+        if(!chunks.length)throw new Error("empty");
+        let chars=chunks.reduce((a,c)=>a+c.text.length,0);
+        if(chars>MAX_CHARS){let acc=0;chunks=chunks.filter(c=>(acc+=c.text.length)<=MAX_CHARS);cstat(xs("tooLong",lg0));}
+        rec.chunks=chunks;rec.chars=chars;chunks.forEach(c=>SEL.add(c.id));
+        rec.status="structuring";persist();renderLibrary();
+        if(!sample||aiDead){rec.status="paused";cstat(xs("aiOff",lg0));}
+        else await structureFile(rec);
+      }catch(e){
+        const m={pptx:"is PowerPoint. Please export it as PDF and upload that.",noai:"is an image, and reading images needs Bahrawy's AI, which isn't available here.",
+          empty:"has no readable text. If it is a photo or a scan, try a clearer picture, or paste the text.",type:"isn't a type I can read. Try PDF, .docx, .txt or an image."}[e&&e.message]||"could not be read here. Try pasting the text instead.";
+        C.files=C.files.filter(r=>r!==rec);cstat(`${f.name} ${m}`);
+      }
+      PRG[rec.id]=null;persist();renderLibrary();
+      if(rec.status==="ready"||rec.status==="attention")cstat(`Added ${rec.title}: ${rec.chunks.length} section${rec.chunks.length>1?"s":""}.`);
+      void resumed;
+    }
+  }finally{JOB.busy=false;}
   persist();renderLibrary();
 }
 $("#cFile").onchange=async e=>{const fs=[...e.target.files];e.target.value="";await addFiles(fs);};
-$("#cAddPaste").onclick=()=>{
+$("#cAddPaste").onclick=async()=>{
   const t=$("#cPaste").value.trim();if(!t){$("#cPaste").focus();return;}
+  if(JOB.busy){cstat(xs("busy",ulang("")));return;}
   const kind=$("#cKind").value,name=(kind==="exercise"?"Pasted exercises":"Pasted lecture")+" "+(C.files.length+1);
-  const chunks=pack(name,kind,paras(t),false);
-  C.files.push({id:Date.now()+Math.random(),name,kind,chunks});chunks.forEach(c=>SEL.add(c.id));
-  $("#cPaste").value="";cstat(`Added ${name}.`);persist();renderLibrary();
+  const rec={id:uid(),name,title:name,kind,sig:"",size:t.length,status:"structuring",chunks:[],pages:[],pageCount:0,chars:t.length,addedAt:Date.now(),cov:null,walk:null};
+  rec.chunks=buildChunks(rec,kind,[{n:1,text:t}],false);if(!rec.chunks.length){return;}
+  C.files.push(rec);rec.chunks.forEach(c=>SEL.add(c.id));$("#cPaste").value="";cstat(`Added ${name}.`);persist();renderLibrary();
+  JOB.busy=true;JOB.cancel=false;try{if(sample&&!aiDead)await structureFile(rec);else rec.status="paused";}finally{JOB.busy=false;}
+  persist();renderLibrary();
 };
-$("#cName").value=C.name||"";
-$("#cName").oninput=()=>{C.name=$("#cName").value.trim();persist();};
-
 const DEMO_LEC=`Linear equations: the big idea
 A linear equation is a balance. Whatever you do to one side, you must do to the other side so it stays balanced, like a see-saw.
 
@@ -1350,38 +1790,139 @@ const DEMO_EXS=`Exercise 1. Solve for x: 4x + 6 = 30.
 Exercise 2. Solve for x: 7x - 3 = 2x + 17.
 
 Exercise 3. A phone plan costs 12 euros per month plus 0.5 euros per gigabyte. Sara paid 20 euros this month. Write an equation and find how many gigabytes she used.`;
+
 $("#cDemo").onclick=()=>{
-  C.name=C.name||"Demo: Algebra basics";$("#cName").value=C.name;
+  C.name=C.name||"Demo: Algebra basics";$("#cName").value=C.name;NAMES[C.id]=C.name;
   [["Demo lecture: linear equations","lecture",DEMO_LEC],["Demo exercises","exercise",DEMO_EXS]].forEach(([n,k,t])=>{
     if(C.files.some(f=>f.name===n)) return;
-    const chunks=pack(n,k,paras(t),false);C.files.push({id:Date.now()+Math.random(),name:n,kind:k,chunks});chunks.forEach(c=>SEL.add(c.id));
+    const rec={id:uid(),name:n,title:n,kind:k,sig:"",size:t.length,status:"paused",chunks:[],pages:[],pageCount:0,chars:t.length,addedAt:Date.now(),cov:null,walk:null};
+    rec.chunks=buildChunks(rec,k,[{n:1,text:t}],false);C.files.push(rec);rec.chunks.forEach(c=>SEL.add(c.id));
   });
-  cstat("Demo course added (fictitious).");persist();renderLibrary();
+  cstat("Demo course added (fictitious). Tap Continue processing to prepare it.");persist();renderCourseBar();renderLibrary();
 };
 
+/* ============================================================
+   LECTURE ENGINE (part B): library, retrieval, explain, problems, ask, exam review
+   ============================================================ */
+const srcLine=(labels,lg)=>{const a=[].concat(labels||[]).filter(Boolean);return a.length?h("div",{class:"srcline",dir:"auto"},h("b",{text:xs("srcLabel",lg)+": "}),a.join(" · ")):null;};
+const sizeOf=c=>c.s?recText(c).length+40:c.text.length+40;
+/* picks material for a request: whole sections when they fit, the compact records when they do not, evenly spread, never over the budget */
+function pickCtx(chunks,max){
+  let tot=chunks.reduce((a,c)=>a+c.text.length+40,0),useRec=false,list=chunks;
+  if(tot>max){useRec=true;tot=chunks.reduce((a,c)=>a+sizeOf(c),0);}
+  if(tot>max){const keep=[];let acc=0;const step=Math.max(1,Math.ceil(tot/max));
+    for(let i=0;i<chunks.length&&acc<max;i+=step){const n=sizeOf(chunks[i]);if(acc+n>max&&keep.length)break;keep.push(chunks[i]);acc+=n;}
+    list=keep;}
+  let out="";
+  for(const c of list){const body=useRec&&c.s?recText(c):c.text;const p=`[${c.label}]\n${body}\n\n`;if(out.length+p.length>max)break;out+=p;}
+  return {s:out,used:list};
+}
+const snapTopic=(t,chunks)=>{t=String(t||"");const c=chunks.find(x=>x.label===t)||chunks.find(x=>t&&(x.label.includes(t)||t.includes(x.label)));return c?c.label:"";};
+const labelsOf=cs=>cs.map(c=>`"${c.label}"`).join(", ");
+const PRICE={haiku:[0.10,0.50],sonnet:[2,10]};
+/* --- hidden usage counter (for the team): requests, tokens and an estimated cost --- */
+const USE={
+  get(){return LS.get("bahrawy.usage",{since:Date.now(),n:0,fail:0,tier:{},model:{},tin:0,tout:0,cost:0});},
+  note(tier,model,u){
+    const d=this.get();d.n++;d.tier[tier]=(d.tier[tier]||0)+1;
+    const m=String(model||"?");d.model[m]=(d.model[m]||0)+1;
+    if(u){d.tin+=u.in||0;d.tout+=u.out||0;const p=/haiku/i.test(m)?PRICE.haiku:/sonnet/i.test(m)?PRICE.sonnet:null;if(p)d.cost+=((u.in||0)*p[0]+(u.out||0)*p[1])/1e6;}
+    LS.set("bahrawy.usage",d);
+  },
+  fail(){const d=this.get();d.fail++;LS.set("bahrawy.usage",d);}
+};
+window.__usage=(tier,model,u)=>USE.note(tier,model,u);
+window.__usageFail=()=>USE.fail();
+function showUsage(){
+  let p=$("#usagePanel");if(p){p.remove();return;}
+  const d=USE.get();
+  const row=(k,v)=>h("div",{class:"frow",style:"padding:6px 0"},h("span",{text:k}),h("b",{text:String(v)}));
+  p=h("div",{id:"usagePanel",class:"card",style:"position:fixed;left:10px;right:10px;bottom:80px;z-index:60;max-height:60vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)"},
+    h("h3",{style:"font-size:18px",text:"Request counter (team only)"}),
+    row("AI requests",d.n),row("Failed requests",d.fail||0),
+    ...Object.entries(d.tier).map(([k,v])=>row("Tier: "+k,v)),
+    ...Object.entries(d.model).map(([k,v])=>row(k,v)),
+    row("Tokens in / out",`${d.tin} / ${d.tout}`),row("Estimated paid cost (Claude only)","$"+d.cost.toFixed(3)),
+    h("p",{class:"tiny",text:"Counted on this device only, since "+new Date(d.since).toLocaleDateString()+". Free Gemini and OpenRouter calls cost nothing. Check the real total in the provider dashboards."}),
+    h("div",{class:"btns"},h("button",{class:"btn ghost",text:"Reset",onclick:()=>{LS.set("bahrawy.usage",{since:Date.now(),n:0,fail:0,tier:{},model:{},tin:0,tout:0,cost:0});showUsage();showUsage();}}),
+      h("button",{class:"btn soft",text:"Close",onclick:()=>$("#usagePanel").remove()})));
+  document.body.append(p);
+}
+(()=>{let n=0,t=0;const lg=document.querySelector(".logo");if(lg)lg.addEventListener("click",()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;showUsage();}});
+  if(/[?&]debug=1/.test(location.search))setTimeout(showUsage,600);})();
+
 /* --- library --- */
+const STAT={ready:["✓","statusReady"],attention:["!","statusAttn"],paused:["⏸","statusPaused"],reading:["…","statusReadingN"],structuring:["…","statusFix"]};
+const sizeTxt=(b,lg)=>{if(!(b>0))return "";const U={en:["KB","MB"],fr:["Ko","Mo"],ar:["كيلو","ميجا"]}[lg]||["KB","MB"];return b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+" "+U[1]:Math.max(1,Math.round(b/1024))+" "+U[0];};
+function fileStatus(f,lg){
+  const p=PRG[f.id];
+  if(p&&(f.status==="reading"||f.status==="structuring"))return ["…",p.text];
+  if(f.status==="paused"&&!f.chunks.some(c=>c.s)&&!f.pages.length)return ["⏸",xs("statusNotDone",lg)];
+  const m=STAT[f.status]||STAT.ready;return [m[0],xs(m[1],lg)];
+}
+function moveFile(f,d){const i=C.files.indexOf(f),j=i+d;if(j<0||j>=C.files.length)return;[C.files[i],C.files[j]]=[C.files[j],C.files[i]];persist();renderLibrary();}
+function renderCov(f,lg,box){
+  const cv=f.cov;box.replaceChildren();if(!cv)return;
+  const L=[];
+  if(cv.ok)L.push(h("div",{class:"hint-end",dir:"auto"},"✓ "+xs("covOk",lg,cv.pagesRead,cv.sections)));
+  if(cv.failed&&cv.failed.length)L.push(h("div",{class:"hint-end bad",dir:"auto"},"! "+xs("covFailed",lg,cv.failed.join(", "))));
+  const un=(cv.gaps||[]).filter(g=>g.unstructured),mis=(cv.gaps||[]).filter(g=>!g.unstructured);
+  if(un.length)L.push(h("div",{class:"hint-end mid",dir:"auto"},xs("covUnstruct",lg,un.length)));
+  if(mis.length){
+    const g=h("div",{class:"hint-end mid",dir:"auto"},xs("covGaps",lg),...mis.map(x=>h("div",{style:"margin-top:6px"},h("b",{text:x.label}),...x.missing.slice(0,3).map(s=>h("div",{class:"tiny",text:"· "+s})))));
+    L.push(g);
+  }
+  if(cv.figures)L.push(h("p",{class:"tiny",dir:"auto",text:xs("covFig",lg,cv.figures)}));
+  if(cv.skippedImages)L.push(h("p",{class:"tiny",dir:"auto",text:xs("covImgs",lg,cv.skippedImages)}));
+  box.append(...L);
+}
 function renderLibrary(){
   const has=C.files.length>0;
   $("#libCard").hidden=!has;$("#modes").hidden=!has;
-  const list=$("#libList");list.innerHTML="";
-  C.files.forEach(f=>{
-    const chars=f.chunks.reduce((a,c)=>a+c.text.length,0);
-    list.appendChild(h("div",{class:"frow"},
-      h("div",{style:"min-width:0"},h("div",{style:"overflow-wrap:anywhere;font-weight:600",text:f.name}),
-        h("span",{class:"kind"+(f.kind==="exercise"?" ex":""),text:f.kind==="exercise"?"Exercises":"Lecture"}),
-        h("span",{class:"tiny",text:`  ${f.chunks.length} section${f.chunks.length>1?"s":""} · ${Math.round(chars/1000)}k characters`})),
-      h("button",{class:"btn ghost","aria-label":"Remove "+f.name,text:"Remove",style:"min-height:40px;padding:6px 12px;font-size:14px",onclick:()=>{
-        C.files=C.files.filter(x=>x!==f);f.chunks.forEach(c=>SEL.delete(c.id));persist();renderLibrary();}})));
+  const list=$("#libList");list.replaceChildren();
+  const lg0=ulang("");
+  C.files.forEach((f,fi)=>{
+    const lg=ulang(f.chunks[0]?f.chunks[0].text:f.name),busyHere=JOB.busy&&(f.status==="reading"||f.status==="structuring");
+    const [ic,st]=fileStatus(f,lg),mb=sizeTxt(f.size,lg);
+    const nm=h("div",{style:"overflow-wrap:anywhere;font-weight:600",dir:"auto",text:f.title||f.name});
+    const rowBtns=h("div",{class:"btns",style:"margin-top:8px"});
+    const pg=h("div",{"data-prog":f.id,hidden:"",style:"margin-top:8px"},h("div",{class:"tiny ptxt",dir:"auto"}),h("div",{class:"pbar",style:"margin:4px 0"},h("i",{style:"width:0%"})));
+    const cov=h("div",{});
+    const det=h("details",{style:"margin-top:6px"},h("summary",{style:"cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600",text:xs("details",lg)}),cov);
+    renderCov(f,lg,cov);
+    const small="min-height:44px;padding:8px 14px;font-size:14px";
+    if(busyHere)rowBtns.append(h("button",{class:"btn warm",style:small,text:xs("pause",lg),onclick:()=>{JOB.cancel=true;}}));
+    else{
+      if(f.chunks.length)rowBtns.append(h("button",{class:"btn",style:small,text:xs("explainBtn",lg),onclick:()=>openMode("explain",{file:f})}));
+      if(f.status==="paused"&&!JOB.busy&&f.chunks.length)rowBtns.append(h("button",{class:"btn mint",style:small,text:xs("cont",lg),onclick:()=>continueFile(f)}));
+      if(f.status==="attention"&&!JOB.busy)rowBtns.append(h("button",{class:"btn mint",style:small,text:xs("fill",lg),onclick:()=>fillGaps(f)}));
+    }
+    const ren=h("button",{class:"btn ghost",style:small,text:xs("rename",lg),onclick:()=>{
+      const inp=h("input",{type:"text",value:f.title||f.name,"aria-label":xs("rename",lg),dir:"auto",style:"margin:0"});
+      const ok=()=>{f.title=inp.value.trim()||f.name;f.chunks.forEach(c=>{c.label=c.label.replace(/^[^·]*·/,shortName(f.title)+" ·");});persist();renderLibrary();};
+      inp.onkeydown=e=>{if(e.key==="Enter")ok();};
+      nm.replaceWith(h("div",{style:"display:flex;gap:8px;align-items:center"},inp,h("button",{class:"btn soft",style:small,text:xs("saveName",lg),onclick:ok})));inp.focus();}});
+    const rm=h("button",{class:"btn ghost",style:small,"aria-label":xs("removeBtn",lg)+" "+(f.title||f.name),text:xs("removeBtn",lg),onclick:()=>{
+      if(busyHere)JOB.cancel=true;C.files=C.files.filter(x=>x!==f);f.chunks.forEach(c=>SEL.delete(c.id));persist();renderLibrary();}});
+    const mv=h("span",{style:"display:inline-flex;gap:6px"},
+      h("button",{class:"btn ghost",style:"min-height:44px;min-width:44px;padding:6px",title:xs("up",lg),"aria-label":xs("up",lg)+" "+(f.title||f.name),text:"↑",disabled:fi===0?"":null,onclick:()=>moveFile(f,-1)}),
+      h("button",{class:"btn ghost",style:"min-height:44px;min-width:44px;padding:6px",title:xs("down",lg),"aria-label":xs("down",lg)+" "+(f.title||f.name),text:"↓",disabled:fi===C.files.length-1?"":null,onclick:()=>moveFile(f,1)}));
+    rowBtns.append(ren,rm,mv);
+    list.append(h("div",{class:"fcard2",style:"padding:12px 0;border-bottom:1px solid var(--line)"},nm,
+      h("div",{style:"margin-top:4px"},h("span",{class:"kind"+(f.kind==="exercise"?" ex":""),text:f.kind==="exercise"?xs("kindEx",lg):xs("kindLec",lg)}),
+        h("span",{class:"tiny",dir:"auto",text:"  "+xs("sizeLine",lg,"",f.chunks.length,(f.chars<10000?(f.chars/1000).toFixed(1):Math.round(f.chars/1000)),mb).replace(/^ · /,"")})),
+      h("div",{class:"tiny",style:"margin-top:4px",dir:"auto"},h("b",{text:ic+" "}),st),pg,rowBtns,det));
+    paintProg(f.id);
   });
-  const sl=$("#secList");sl.innerHTML="";
+  const sl=$("#secList");sl.replaceChildren();
   allChunks().forEach(c=>{
     const cb=h("input",{type:"checkbox","aria-label":c.label});cb.checked=SEL.has(c.id);
     cb.onchange=()=>{cb.checked?SEL.add(c.id):SEL.delete(c.id);selCount();};
     const row=h("div",{class:"sec"},cb,h("div",{class:"t"},h("span",{class:"kind"+(c.kind==="exercise"?" ex":""),text:c.kind==="exercise"?"Ex":"Lec"})," ",c.label,h("small",{text:c.head})));
-    if(c.kind==="exercise") row.appendChild(h("button",{class:"btn warm",text:"Hints",style:"min-height:40px;padding:6px 12px;font-size:14px",onclick:()=>practice(c)}));
+    if(c.kind==="exercise")row.appendChild(h("button",{class:"btn warm",text:"Hints",style:"min-height:44px;padding:6px 12px;font-size:14px",onclick:()=>practice(c)}));
     sl.appendChild(row);
   });
-  selCount();
+  selCount();refreshStorage();void lg0;
 }
 function selCount(){const n=allChunks().filter(c=>SEL.has(c.id)).length;$("#selCount").textContent=`(${n} of ${allChunks().length} selected)`;}
 function setSel(fn){SEL=new Set(allChunks().filter(fn).map(c=>c.id));renderLibrary();$("#libCard details").open=true;}
@@ -1389,12 +1930,14 @@ $("#selAll").onclick=()=>setSel(()=>true);$("#selNone").onclick=()=>setSel(()=>f
 $("#selLec").onclick=()=>setSel(c=>c.kind==="lecture");$("#selEx").onclick=()=>setSel(c=>c.kind==="exercise");
 function practice(c){
   $("#ex").value=c.text.slice(0,1500);$("#att").value="";showTab("ladder");startLadder();
+  const sl=srcLine(c.label,ulang(c.text));if(sl)lf.append(sl);
 }
+function practiceText(t,label){$("#ex").value=t.slice(0,1500);$("#att").value="";showTab("ladder");startLadder();const sl=label?srcLine(label,ulang(t)):null;if(sl)lf.append(sl);}
 
 /* --- retrieval helpers --- */
-function selChunks(){const s=allChunks().filter(c=>SEL.has(c.id));return s;}
+function selChunks(){return allChunks().filter(c=>SEL.has(c.id));}
 function score(c,q){
-  const words=(q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);const t=c.text.toLowerCase();let s=0;
+  const words=(q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);const t=(c.text+" "+recText(c)).toLowerCase();let s=0;
   words.forEach(w=>{if(t.includes(w))s+=1+Math.min(3,(t.split(w).length-1)*0.2);});return s;
 }
 function evenly(chunks,max){
@@ -1409,6 +1952,204 @@ function needAI(el){
   if(!sample||aiDead){el.append(h("div",{class:"hint-end",text:"This needs Bahrawy's AI, which isn't available in this view. Open the page from your own account and allow it when asked."}));return false;}return true;
 }
 
+/* --- EXPLAIN THE WHOLE LECTURE: ordered, in parts, saved so it costs nothing the second time --- */
+function partsOf(f){
+  const parts=[];let cur=[],len=0;
+  for(const c of f.chunks){if(cur.length&&(cur.length>=4||len+c.text.length>7000)){parts.push(cur);cur=[];len=0;}cur.push(c);len+=c.text.length;}
+  if(cur.length)parts.push(cur);return parts;
+}
+const lectureLang=f=>P.lang!=="auto"&&R[P.lang]?P.lang:detectLang(f.chunks.slice(0,3).map(c=>c.text).join(" "));
+async function explainPart(f,parts,k,lg){
+  const ch=parts[k],body=ch.map(c=>`[${c.label}]\n${c.text}`).join("\n\n");
+  const prev=k?`The earlier parts covered: ${parts.slice(0,k).flat().map(c=>c.head).join("; ").slice(0,300)}.\n`:"";
+  const prompt=`LECTURE TEXT, part ${k+1} of ${parts.length} (use ONLY this text; each section starts with its label in brackets):\n${body}\n${prev}TASK: Explain this part of the lecture from start to end, in plain friendly language, following the lecture's OWN headings and order. For each heading or section write one item. Leave nothing out: explain every definition, formula and equation (write math as plain readable text such as ², √, ×, ÷, 3/4), every table (read it row by row), every figure (describe it in words), and every worked example or problem step by step with the reason for each step. Be faithful: add no outside facts. Each item text is 60 to 160 words, short sentences, jargon explained at once. Write in ${LANGN[lg]}.\nReturn ONLY JSON: {"items":[{"heading":"the lecture's own heading","text":"the explanation","src":"the exact section label in brackets above"}]}`;
+  const raw=await aiRetry(()=>ask2(`${prompt}`,{tier:"default",ms:90000}));
+  const j=parseJSON(raw);
+  if(!j||!Array.isArray(j.items)||!j.items.length)throw {code:"bad"};
+  return j.items.filter(i=>i&&String(i.text||"").trim()).map(i=>({heading:String(i.heading||""),text:String(i.text),src:snapTopic(i.src,ch)||ch[0].label}));
+}
+function viewExplain(opts){
+  const f=opts.file&&C.files.includes(opts.file)?opts.file:null,v=$("#modeView");
+  if(!f||!f.chunks.length){v.append(h("div",{class:"hint-end bad",text:xs("expEmpty",ulang(""))}));return;}
+  const lg=lectureLang(f),parts=partsOf(f);
+  f.walk=f.walk||{};const area=h("div",{});
+  v.append(h("div",{class:"card"},h("h2",{dir:"auto",text:xs("expTitle",lg)}),h("p",{class:"lead",dir:"auto",text:f.title||f.name}),
+    (f.status!=="ready")?h("div",{class:"hint-end mid",dir:"auto",text:xs("expNotReady",lg)}):null,
+    h("div",{class:"btns"},h("button",{class:"btn ghost",text:xs("back",lg),onclick:()=>{$("#modeView").replaceChildren();document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed","false"));window.scrollTo({top:0,behavior:"smooth"});}}))),area);
+  if(!needAI(area))return;
+  let k=0;
+  const showPart=async()=>{
+    const idx=k,ph=h("div",{});area.append(ph);
+    let items=f.walk[idx];
+    if(!items){const th=thinking(ph);try{items=await explainPart(f,parts,idx,lg);f.walk[idx]=items;persist();}catch(e){items=null;}th.remove();}
+    if(!items){ph.append(h("div",{class:"hint-end bad",dir:"auto",text:xs("expFail",lg)}),h("div",{class:"btns"},h("button",{class:"btn",text:xs("retry",lg),onclick:()=>{ph.remove();showPart();}})));return;}
+    const body=h("div",{class:"walkbody"});
+    items.forEach(it=>body.append(h("div",{style:"margin-bottom:12px"},it.heading?h("h4",{dir:"auto",style:"margin:0 0 4px",text:it.heading}):null,h("p",{dir:"auto",style:"margin:0;white-space:pre-wrap",text:it.text}),srcLine(it.src,lg))));
+    const card=h("div",{class:"card"},h("div",{class:"tiny",style:"font-weight:600",dir:"auto",text:xs("part",lg,idx+1,parts.length)}),h("div",{class:"pbar"},h("i",{style:`width:${(idx+1)/parts.length*100}%`})),body);
+    ph.append(card);
+    attachSimplify(body,card,{multi:true,text:()=>items.map(i=>(i.heading?i.heading+"\n":"")+i.text).join("\n\n"),ctx:`This is part ${idx+1} of an explanation of a lecture called "${f.title||f.name}". Keep each heading as its own short line, then its simpler text. Keep every fact, formula and step.`});
+    const probs=parts[idx].flatMap(c=>(c.s&&c.s.problems||[]).map(p=>({p,c})));
+    if(probs.length){
+      const box=h("div",{style:"margin-top:12px"},h("h4",{style:"margin:0 0 6px",dir:"auto",text:xs("probTitle",lg)}));
+      probs.slice(0,8).forEach(({p,c})=>{const out=h("div",{});box.append(h("div",{style:"padding:8px 0;border-top:1px solid var(--line)"},h("div",{dir:"auto",style:"overflow-wrap:anywhere",text:p.q}),
+        h("div",{class:"tiny",dir:"auto",text:p.solved?xs("solvedIn",lg):xs("unsolvedIn",lg)}),
+        h("div",{class:"btns",style:"margin-top:6px"},h("button",{class:"btn soft",style:"min-height:44px",text:xs("walkBtn",lg),onclick:e=>{e.currentTarget.hidden=true;walkProblem(p.q,c,out,lg);}})),out));});
+      card.append(box);
+    }
+    const ctl=h("div",{class:"btns"});
+    if(idx<parts.length-1)ctl.append(h("button",{class:"btn",text:xs("cont2",lg)+" →",onclick:e=>{e.currentTarget.parentNode.remove();k++;showPart();}}));
+    else{
+      ctl.append(h("div",{class:"hint-end",style:"flex-basis:100%",dir:"auto",text:xs("expDone",lg)}),
+        h("button",{class:"btn mint",text:xs("testMe",lg),onclick:()=>{openMode("quiz");startQuiz({chunks:f.chunks,count:5,exam:false});}}),
+        h("button",{class:"btn soft",text:xs("mkCards",lg),onclick:()=>{openMode("cards");makeCards(f.chunks,10);}}),
+        h("button",{class:"btn ghost",text:xs("recallBtn",lg),onclick:()=>openMode("recall")}));
+      awardStar("step");
+    }
+    area.append(ctl);
+    if(idx>0)card.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  showPart();
+}
+
+/* --- PROBLEMS: what is asked, which idea, every step with its reason, the answer, then a similar one --- */
+async function walkProblem(q,c,host,lg,kind){
+  host.replaceChildren();if(!needAI(host))return;
+  const th=thinking(host);let j=null;
+  try{
+    const raw=await aiRetry(()=>ask2(`LECTURE MATERIAL (the ONLY source for ideas and formulas; section label in brackets):\n[${c.label}]\n${c.text.slice(0,6000)}\nPROBLEM: """${q}"""\nTASK: Solve this problem step by step, using ONLY the ideas and formulas of the material above (if the material already solves it, follow its working). Say what is asked, which idea or formula applies, then EVERY step with its reason, then the final answer. Write math as plain readable text, one step per item, never skip an equation or a table row. If the material does not give what is needed, say so in "idea" instead of inventing it. Write in ${LANGN[lg]}.\nReturn ONLY JSON: {"asked":"","idea":"","steps":[{"do":"","why":""}],"answer":"","src":"${c.label}"}`,{tier:"default",ms:80000}));
+    j=parseJSON(raw);
+  }catch(e){j=null;}
+  th.remove();
+  if(!j||!Array.isArray(j.steps)||!j.steps.length||!j.answer){host.append(h("div",{class:"hint-end bad",dir:"auto",text:xs("pbFail",lg)}));return;}
+  const steps=h("ol",{style:"padding-inline-start:22px;margin:4px 0"},...j.steps.map(s=>h("li",{style:"margin-bottom:8px"},h("div",{dir:"auto",style:"white-space:pre-wrap",text:String(s.do||"")}),h("div",{class:"tiny",dir:"auto",text:String(s.why||"")}))));
+  const card=h("div",{class:"hint-end",style:"background:var(--card);border-color:var(--line)"},
+    h("h4",{style:"margin:0",text:xs("pbAsked",lg)}),h("p",{dir:"auto",style:"margin:2px 0 8px",text:String(j.asked||q)}),
+    h("h4",{style:"margin:0",text:xs("pbIdea",lg)}),h("p",{dir:"auto",style:"margin:2px 0 8px",text:String(j.idea||"")}),
+    h("h4",{style:"margin:0",text:xs("pbSteps",lg)}),steps,
+    h("h4",{style:"margin:8px 0 0",text:xs("pbAnswer",lg)}),h("p",{dir:"auto",style:"margin:2px 0;font-weight:600;white-space:pre-wrap",text:String(j.answer)}),srcLine(c.label,lg));
+  host.append(card);
+  const body=h("div",{},"");
+  attachSimplify(body,card,{multi:true,text:()=>[j.asked,j.idea,...j.steps.map(s=>s.do+" ("+s.why+")"),j.answer].join("\n"),ctx:"This is a step-by-step solution of a problem from the student's lecture. Keep every step, formula and the final answer correct."});
+  if(kind==="similar")return;
+  host.append(h("div",{class:"btns"},h("button",{class:"btn warm",style:"min-height:44px",text:xs("similar",lg),onclick:e=>{e.currentTarget.disabled=true;similarProblem(q,c,host,lg);}})));
+}
+async function similarProblem(q,c,host,lg){
+  const box=h("div",{});host.append(box);const th=thinking(box);let t="";
+  try{t=await aiRetry(()=>ask(`LECTURE MATERIAL:\n[${c.label}]\n${c.text.slice(0,4000)}\nORIGINAL PROBLEM: """${q}"""\nTASK: Write ONE new problem of the same kind that uses the same idea but different numbers or a different situation. Give only the problem statement, no hint, no solution. Write in ${LANGN[lg]}.`,{tier:"default",ms:40000}));}catch(e){t="";}
+  th.remove();
+  t=t.replace(/\*\*|^#+\s*/gm,"").trim();
+  if(!t){box.append(h("div",{class:"hint-end bad",dir:"auto",text:xs("pbFail",lg)}));return;}
+  const out=h("div",{});
+  box.append(h("div",{class:"hint-end",dir:"auto"},h("b",{text:xs("pbSimilar",lg)+": "}),h("span",{style:"white-space:pre-wrap",text:t}),srcLine(c.label,lg)),
+    h("div",{class:"btns"},h("button",{class:"btn mint",style:"min-height:44px",text:xs("hintsBtn",lg),onclick:()=>practiceText(t,c.label)}),
+      h("button",{class:"btn soft",style:"min-height:44px",text:xs("walkBtn",lg),onclick:e=>{e.currentTarget.hidden=true;walkProblem(t,c,out,lg,"similar");}})),out);
+}
+
+/* --- ASK ABOUT THIS LECTURE: answers only from the uploaded material, with section references --- */
+function viewAsk(){
+  const v=$("#modeView"),lg=ulang(""),nSel=selChunks().length;
+  const scope=h("select",{id:"askScope"},h("option",{value:"all",text:xs("askAll",lg)}));
+  if(nSel&&nSel<allChunks().length)scope.append(h("option",{value:"sel",text:xs("askSel",lg,nSel),selected:""}));
+  const ta=h("textarea",{id:"askQ",style:"min-height:90px",maxlength:"600",placeholder:xs("askPh",lg),dir:"auto"});
+  const area=h("div",{id:"askArea"});
+  v.append(h("div",{class:"card"},h("h2",{dir:"auto",text:xs("askTitle",lg)}),h("p",{class:"lead",dir:"auto",text:xs("askLead",lg)}),
+    h("label",{for:"askScope",dir:"auto",text:xs("askWhich",lg)}),scope,h("label",{for:"askQ",text:" "}),ta,
+    h("div",{class:"btns"},h("button",{class:"btn",id:"askGo",text:xs("askGo",lg),onclick:()=>runAsk(scope.value,ta,area)}))),area);
+}
+async function runAsk(scope,ta,area){
+  area.replaceChildren();const q=ta.value.trim(),lg=P.lang!=="auto"&&R[P.lang]?P.lang:detectLang(q||"");
+  if(!q){area.append(h("div",{class:"hint-end mid",dir:"auto",text:xs("askShort",lg)}));ta.focus();return;}
+  if(!needAI(area))return;
+  const pool=scope==="sel"?selChunks():allChunks();
+  const ranked=pool.map(c=>({c,s:score(c,q)})).sort((a,b)=>b.s-a.s);
+  let top=ranked.filter(x=>x.s>0).slice(0,5).map(x=>x.c),ctx;
+  if(top.length)ctx=ctxFrom(top,22000);else{const pk=pickCtx(pool,22000);ctx=pk.s;top=pk.used;}   // no shared words (a question in another language, say): send compact notes instead
+  const btn=$("#askGo");btn.disabled=true;const th=thinking(area);let j=null;
+  try{
+    const raw=await aiRetry(()=>ask2(`COURSE MATERIAL (the student's own uploaded lectures; the ONLY source of truth; each section starts with its label in brackets):\n${ctx}\nSTUDENT'S QUESTION: """${q}"""\nTASK: Answer using ONLY the material above. Never use outside knowledge. If the material does not answer the question, set "found" to false and leave "answer" empty. Otherwise answer clearly in plain language (up to 120 words; explain formulas step by step; write math as plain readable text) and list in "sources" the exact section labels you used. Write in ${LANGN[lg]}.\nReturn ONLY JSON: {"found":true,"answer":"","sources":["exact section label"]}`,{tier:"default",ms:60000}));
+    j=parseJSON(raw);
+  }catch(e){j=null;}
+  th.remove();btn.disabled=false;
+  if(!j||typeof j.found!=="boolean"){area.append(h("div",{class:"hint-end bad",dir:"auto",text:xs("askFail",lg)}));return;}
+  const labels=top.map(c=>c.label),srcs=[...new Set((Array.isArray(j.sources)?j.sources:[]).map(s=>snapTopic(s,top)).filter(Boolean))];
+  if(!j.found||!String(j.answer||"").trim()||!srcs.length){area.append(h("div",{class:"hint-end mid",dir:"auto",text:xs("askNF",lg)}));return;}
+  void labels;
+  const card=h("div",{class:"card"});const p=h("p",{dir:"auto",style:"margin:0;white-space:pre-wrap",text:String(j.answer)});
+  card.append(p,srcLine(srcs,lg));area.append(card);
+  attachSimplify(p,card,{multi:true,ctx:`The student asked about their lecture: ${q}\nThis is the answer built from their own material:`});
+  card.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* --- MOCK EXAM REVIEW --- */
+const isSkip=r=>!r.given||r.given==="(no answer)"||r.given==="";
+function statusOf(r,lg){
+  if(isSkip(r))return {ic:"–",t:xs("rvSkip",lg),cls:"mid",bad:true};
+  if(r.score>=1)return {ic:"✓",t:xs("rvOk",lg),cls:"",bad:false};
+  if(r.score>0)return {ic:"◐",t:xs("rvPart",lg),cls:"mid",bad:true};
+  return {ic:"○",t:xs("rvMiss",lg),cls:"mid",bad:true};
+}
+const correctOf=q=>q.type==="mcq"?q.options[q.answer]:q.answer;
+function startQuizList(qs,chunks){
+  if(MODE!=="quiz"&&MODE!=="exam")openMode("quiz");
+  let area=$("#quizArea");if(!area){openMode("quiz");area=$("#quizArea");}
+  clearInterval(QZ&&QZ.timer);
+  QZ={qs:qs.map(q=>Object.assign({},q)),i:0,res:[],exam:false,chunks:chunks||[],locked:false,deadline:0,timer:null};drawQ();
+}
+function renderReview(area,exam){
+  const lg=ulang(exam.items[0]?exam.items[0].q.q:""),items=exam.items,n=items.length;
+  const bad=items.map((r,i)=>({r,i,st:statusOf(r,lg)})).filter(x=>x.st.bad);
+  let showAll=!bad.length;
+  const card=h("div",{class:"card",id:"rvCard"});
+  const list=h("div",{});
+  const toggle=h("button",{class:"btn ghost",style:"min-height:44px",onclick:()=>{showAll=!showAll;draw();}});
+  const draw=()=>{
+    list.replaceChildren();
+    toggle.textContent=showAll?xs("rvShowFocus",lg):xs("rvShowAll",lg);toggle.hidden=!bad.length;
+    const rows=items.map((r,i)=>({r,i,st:statusOf(r,lg)})).filter(x=>showAll||x.st.bad);
+    rows.forEach(({r,i,st})=>{
+      const q=r.q,why=[q.why,r.fb].filter(Boolean).join(" ").trim(),ex=h("div",{dir:"auto",style:"white-space:pre-wrap",text:why||"—"}),box=h("div",{});
+      box.append(ex);
+      const chunk=allChunks().find(c=>c.label===q.topic);
+      const it=h("div",{class:"hint-end "+st.cls,style:"margin-top:12px"},
+        h("div",{class:"tiny",dir:"auto"},h("b",{text:`${st.ic} ${st.t}`}),` · ${xs("rvQ",lg,i+1,n)}`),
+        h("div",{dir:"auto",style:"font-weight:600;margin:6px 0",text:q.q}),
+        h("div",{dir:"auto"},h("b",{text:xs("rvYou",lg)+": "}),isSkip(r)?xs("rvNone",lg):String(r.given)),
+        h("div",{dir:"auto",style:"margin-top:4px"},h("b",{text:(q.type==="mcq"?xs("rvRight",lg):xs("rvGood",lg))+": "}),String(correctOf(q))),
+        h("div",{style:"margin-top:6px"},h("b",{class:"tiny",text:xs("rvWhy",lg)+": "}),box),
+        q.topic?h("div",{class:"srcline",dir:"auto"},h("b",{text:xs("rvFrom",lg)+": "}),q.topic):null);
+      if(why)attachSimplify(ex,box,{ctx:`Mock exam question: ${q.q}\nCorrect answer: ${correctOf(q)}`});
+      if(chunk)it.append(h("div",{class:"btns",style:"margin-top:6px"},h("button",{class:"btn soft",style:"min-height:44px",text:xs("rvRelearn",lg),onclick:()=>openMode("concept",{query:chunk.head||chunk.label,chunks:[chunk]})})));
+      list.append(it);
+    });
+  };
+  const miss=bad.map(x=>x.r);
+  const done=h("div",{});
+  card.append(h("h3",{style:"font-size:19px",dir:"auto",text:xs("rvTitle",lg)}),
+    h("p",{class:"tiny",dir:"auto",text:xs("rvSub",lg,n,bad.length)+" · "+new Date(exam.t).toLocaleDateString()}),
+    h("p",{dir:"auto",text:bad.length?xs("rvKind",lg):xs("rvAllGood",lg)}),
+    h("div",{class:"btns"},
+      miss.length?h("button",{class:"btn warm",style:"min-height:44px",text:xs("rvCards",lg),onclick:e=>{
+        const have=new Set(C.deck.map(c=>c.q.toLowerCase()));let add=0;
+        miss.forEach(r=>{if(!have.has(r.q.q.toLowerCase())){C.deck.push({q:r.q.q,a:String(correctOf(r.q))+(r.q.why?". "+r.q.why:""),topic:r.q.topic||""});add++;}});
+        persist();e.currentTarget.disabled=true;done.replaceChildren(h("div",{class:"hint-end",dir:"auto",text:xs("rvCardsDone",lg,add)}),h("div",{class:"btns"},h("button",{class:"btn",style:"min-height:44px",text:xs("rvStudy",lg),onclick:()=>{openMode("cards");studyCards();}})));}}):null,
+      miss.length?h("button",{class:"btn coral",style:"min-height:44px",text:xs("rvRetry",lg),onclick:()=>startQuizList(miss.map(r=>r.q),QZ&&QZ.chunks)}):null,
+      toggle),done,list,h("p",{class:"tiny",dir:"auto",text:xs("rvSaved",lg)}));
+  area.append(card);draw();
+}
+function saveExam(){
+  const items=QZ.res.map(r=>({q:{type:r.q.type,q:r.q.q,options:r.q.options||null,answer:r.q.answer,why:r.q.why||"",topic:r.q.topic||""},given:r.given||"",score:r.score,fb:r.fb||""}));
+  const total=items.reduce((a,r)=>a+(r.score||0),0),ex={id:"e"+Date.now().toString(36),t:Date.now(),name:(C.plan&&C.plan.name)||C.name||"",pct:Math.round(total/Math.max(1,items.length)*100),items};
+  C.exams=C.exams||[];C.exams.unshift(ex);C.exams=C.exams.slice(0,10);persist();return ex;
+}
+function examList(){
+  const lg=ulang(""),ex=C.exams||[];
+  const card=h("div",{class:"card"},h("h3",{style:"font-size:19px",text:xs("rvReopen",lg)}));
+  if(!ex.length)card.append(h("p",{class:"tiny",dir:"auto",text:xs("rvNoSaved",lg)}));
+  ex.forEach(e=>card.append(h("div",{class:"frow"},h("span",{dir:"auto",style:"min-width:0;overflow-wrap:anywhere",text:`${new Date(e.t).toLocaleDateString()} · ${e.name||"Mock exam"} · ${e.items.length}`}),
+    h("button",{class:"btn soft",style:"min-height:44px;padding:6px 12px",text:xs("rvOpen",lg),onclick:()=>{const a=$("#quizArea");a.replaceChildren();renderReview(a,e);$("#rvCard").scrollIntoView({behavior:"smooth",block:"start"});}}))));
+  return card;
+}
+
 /* --- mode switching --- */
 let MODE=null;
 document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>openMode(b.dataset.m));
@@ -1417,7 +2158,7 @@ function openMode(m,opts={}){
   document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
   const v=$("#modeView");v.innerHTML="";
   if(m!=="exam"&&C.plan&&opts.fromPlan){v.append(h("button",{class:"btn ghost",text:"← Back to my plan",style:"margin-bottom:12px",onclick:()=>openMode("exam")}));}
-  ({concept:viewConcept,cards:viewCards,quiz:viewQuiz,exam:viewExam,recall:viewRecall})[m](opts);
+  ({concept:viewConcept,cards:viewCards,quiz:viewQuiz,exam:viewExam,recall:viewRecall,ask:viewAsk,explain:viewExplain})[m](opts);
   v.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
@@ -1448,7 +2189,7 @@ async function teach(query,pool,area){
   let i=0;
   const stage=h("div",{class:"feed"});const ctl=h("div",{class:"card"});
   if(!covered)area.append(h("div",{class:"hint-end",text:"I didn't find this in your uploaded material, so this comes from general knowledge. Check it against your lecture."}));
-  area.append(h("div",{class:"pbar"},h("i",{id:"tProg",style:"width:0%"})),stage,ctl);
+  area.append(h("div",{class:"pbar"},h("i",{id:"tProg",style:"width:0%"})),stage,h("div",{},srcLine(top.map(c=>c.label),ulang(query))),ctl);
   const show=()=>{
     $("#tProg").style.width=((i+1)/pieces.length*100)+"%";
     const p=pieces[i];
@@ -1496,11 +2237,12 @@ async function makeCards(chunks,count,gaps){
   const area=$("#fcArea");area.innerHTML="";if(!needAI(area))return;
   const th=thinking(area);
   try{
-    const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,14000),14000)}\nTASK: Write ${count} flashcards using ONLY this material.${gaps&&gaps.length?" Make the cards ONLY about these points the student missed, using the material to answer: "+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+".":""} Front: a short question or term (max 12 words). Back: a clear answer (max 25 words). Cover the most important ideas, one idea per card. Return ONLY a JSON array: [{"q":"","a":"","topic":"section label"}]`,{tier:"default",ms:60000});
+    const pk=pickCtx(chunks,16000);
+    const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${pk.s}\nTASK: Write ${count} flashcards using ONLY this material.${gaps&&gaps.length?" Make the cards ONLY about these points the student missed, using the material to answer: "+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+".":""} Front: a short question or term (max 12 words). Back: a clear answer (max 25 words). Cover the most important ideas, one idea per card. "topic" must be exactly one of these section labels: ${labelsOf(pk.used)}. Return ONLY a JSON array: [{"q":"","a":"","topic":"section label"}]`,{tier:"default",ms:60000});
     const arr=(parseArr(raw)||[]).filter(c=>c&&typeof c.q==="string"&&typeof c.a==="string"&&c.q&&c.a);
     if(!arr.length)throw 0;
     const have=new Set(C.deck.map(c=>c.q.toLowerCase()));let add=0;
-    arr.forEach(c=>{if(!have.has(c.q.toLowerCase())){C.deck.push({q:c.q,a:c.a,topic:String(c.topic||"")});add++;}});
+    arr.forEach(c=>{if(!have.has(c.q.toLowerCase())){C.deck.push({q:c.q,a:c.a,topic:snapTopic(c.topic,pk.used)});add++;}});
     persist();th.remove();deckInfo();
     area.append(h("div",{class:"hint-end",text:`Added ${add} card${add!==1?"s":""} to your deck.`}),h("div",{class:"btns"},h("button",{class:"btn",text:"Study now",onclick:studyCards})));
   }catch(e){th.remove();area.append(h("div",{class:"hint-end",text:"I couldn't make cards this time. Try again, or pick fewer sections."}));}
@@ -1531,6 +2273,7 @@ function drawCard(){
   area.append(h("div",{class:"card"},
     h("div",{class:"pbar"},h("i",{style:`width:${FC.i/FC.queue.length*100}%`})),
     h("button",{class:"fcard"+(FC.flip?" back":""),"aria-label":FC.flip?"Answer. Tap to see the question":"Question. Tap to see the answer",dir:"auto",text:FC.flip?c.a:c.q,onclick:()=>{FC.flip=!FC.flip;drawCard();}}),
+    FC.flip&&c.topic?srcLine(c.topic,ulang(c.q)):null,
     h("p",{class:"tiny",style:"text-align:center",text:`Card ${FC.i+1} of ${FC.queue.length} · tap the card to flip it`}),
     FC.flip?h("div",{class:"btns",style:"justify-content:center"},
       h("button",{class:"btn coral",text:"Again",onclick:()=>{FC.again++;if(!FC.redo.has(c)){FC.redo.add(c);FC.queue.push(c);}FC.i++;FC.flip=false;drawCard();}}),
@@ -1550,13 +2293,14 @@ function viewQuiz(){
 }
 async function genQuestions(chunks,count,exam,gaps){
   const nShort=exam?Math.round(count*0.3):Math.min(2,Math.floor(count/4));
-  const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${ctxFrom(evenly(chunks,14000),14000)}\nTASK: Write ${count} questions using ONLY this material${gaps&&gaps.length?", and ask only about these points the student missed ("+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+")":""}: ${count-nShort} multiple-choice (exactly 4 options, exactly one correct, plausible wrong options) and ${nShort} short-answer. Mix easy and medium. If the material contains exercises, base some questions on similar problems with different numbers. Keep questions short and clear. Return ONLY a JSON array of objects: {"type":"mcq" or "short","q":"","options":["","","",""],"answer":(index 0-3 for mcq, or a model answer string for short),"why":"1 to 2 sentence explanation","topic":"the section label it comes from"}. Short-answer objects have no options.`,{tier:"default",ms:90000});
+  const pk=pickCtx(chunks,24000);
+  const raw=await ask2(`COURSE MATERIAL (each section starts with its label in brackets):\n${pk.s}\nTASK: Write ${count} questions using ONLY this material${gaps&&gaps.length?", and ask only about these points the student missed ("+gaps.map((g,i)=>(i+1)+") "+g).join(" ")+")":""}: ${count-nShort} multiple-choice (exactly 4 options, exactly one correct, plausible wrong options) and ${nShort} short-answer. Mix easy and medium. If the material contains exercises, base some questions on similar problems with different numbers. Keep questions short and clear. Return ONLY a JSON array of objects: {"type":"mcq" or "short","q":"","options":["","","",""],"answer":(index 0-3 for mcq, or a model answer string for short),"why":"1 to 2 sentence explanation","topic":"exactly one of these section labels: ${labelsOf(pk.used)}"}. Short-answer objects have no options.`,{tier:exam?"complex":"default",ms:exam?120000:90000});
   const arr=(parseArr(raw)||[]).filter(q=>q&&typeof q.q==="string"&&(
     (q.type==="mcq"&&Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4)||
     (q.type==="short"&&typeof q.answer==="string"&&q.answer)));
   arr.forEach(q=>{
     if(q.type==="mcq"){const right=q.options[q.answer];q.options=shuffle(q.options.slice());q.answer=q.options.indexOf(right);}
-    q.why=String(q.why||"");q.topic=String(q.topic||"");
+    q.why=String(q.why||"");q.topic=snapTopic(q.topic,pk.used);
   });
   return arr;
 }
@@ -1591,7 +2335,7 @@ function drawQ(){
       if(QZ.exam){next();return;}
       btns.forEach((b,j)=>{b.classList.toggle("right",j===q.answer);if(j===idx&&!ok)b.classList.add("wrong");});
       const why=h("span",{dir:"auto",text:q.why}),whyBox=h("div",{class:"hint-end"+(ok?"":" bad")},h("b",{text:ok?"Correct. ":"Not quite. "}),why);
-      fb.append(whyBox,h("div",{class:"btns"},h("button",{class:"btn",text:QZ.i===QZ.qs.length-1?"See my results":"Next",onclick:next})));
+      fb.append(whyBox,h("div",{},srcLine(q.topic,ulang(q.q))),h("div",{class:"btns"},h("button",{class:"btn",text:QZ.i===QZ.qs.length-1?"See my results":"Next",onclick:next})));
       if(q.why)attachSimplify(why,whyBox,{ctx:`Quiz question: ${q.q}\nCorrect answer: ${q.options[q.answer]}`});
     }}));
     card.append(...btns);
@@ -1603,7 +2347,7 @@ function drawQ(){
       const th=thinking(fb);const g=await gradeShort(q,a);th.remove();record(g.score,{given:a,fb:g.feedback});
       const gf=h("span",{dir:"auto",text:g.feedback}),gfBox=h("div",{class:"hint-end"+(g.score>=1?"":" mid")},h("b",{text:g.score>=1?"Good. ":g.score>0?"Almost. ":"Not yet. "}),gf);
       fb.append(gfBox,
-        h("div",{class:"hint-end",style:"margin-top:8px"},h("b",{text:"A good answer: "}),q.answer),
+        h("div",{class:"hint-end",style:"margin-top:8px"},h("b",{text:"A good answer: "}),q.answer),h("div",{},srcLine(q.topic,ulang(q.q))),
         h("div",{class:"btns"},h("button",{class:"btn",text:QZ.i===QZ.qs.length-1?"See my results":"Next",onclick:next})));
       if(g.feedback)attachSimplify(gf,gfBox,{ctx:`Quiz question: ${q.q}\nGood answer: ${q.answer}\nThe student answered: ${a}`});
     }})));
@@ -1647,7 +2391,8 @@ async function finishQuiz(){
     h("button",{class:"btn",text:"Quiz again",onclick:()=>startQuiz({chunks:QZ.chunks,count:QZ.qs.length,exam:QZ.exam,minutes:20})}),
     h("button",{class:"btn ghost",text:"Done",onclick:()=>{area.innerHTML="";}})));
   area.append(card);
-  if(wrong.length){
+  if(QZ.exam){const ex=saveExam();renderReview(area,ex);}
+  else if(wrong.length){
     const det=h("details",{class:"card"},h("summary",{style:"font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center",text:"Review what I missed"}));
     wrong.forEach(r=>det.append(h("div",{style:"padding:10px 0;border-top:1px solid var(--line)"},h("div",{style:"font-weight:600",dir:"auto",text:r.q.q}),
       h("div",{class:"tiny",dir:"auto",text:"You said: "+r.given}),
@@ -1705,7 +2450,7 @@ function viewExam(){
   v.append(form,h("div",{id:"planArea"}),h("div",{class:"card"},h("h3",{style:"font-size:19px",text:"Mock exam"}),
     h("p",{class:"lead",text:"A timed mix of multiple-choice and short answers. I show results and weak spots at the end, not during."}),
     h("label",{for:"mockMin",text:"Time"}),h("select",{id:"mockMin"},...[15,20,30,45].map(x=>h("option",{value:x,text:x+" minutes",selected:x===20?"selected":null}))),
-    h("div",{class:"btns"},h("button",{class:"btn coral",text:"Start a mock exam",onclick:()=>startMock()}))),h("div",{id:"quizArea"}));
+    h("div",{class:"btns"},h("button",{class:"btn coral",text:"Start a mock exam",onclick:()=>startMock()}))),h("div",{id:"quizArea"}),examList());
   if(C.plan)drawPlan();
 }
 function startMock(){
@@ -1806,11 +2551,10 @@ $("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="da
 setTheme(LS.get("bahrawy.theme","dark"));
 
 /* ---------- boot ---------- */
-allChunks().forEach(c=>SEL.add(c.id));
-renderLibrary();
 renderPersonaForm();
 setSound(false);
 renderHome();
+initCourses().then(()=>{window.__courseReady=true;});
 </script>
 </body>
 </html>

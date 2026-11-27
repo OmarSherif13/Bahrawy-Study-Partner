@@ -149,3 +149,23 @@ Things you should know and say honestly:
 - Large PDFs near the 4.5 MB request limit. The page shrinks photos before upload, but very large files may fail.
 
 So the first thing to do after deploying is Part 4 and the checklist, with real keys.
+
+---
+
+## Lecture upgrade (27 Nov 2026): what changed
+
+**New in the app:** "Explain this whole lecture" (in parts, with Simplify on each part), a saved mock-exam review (retry missed, flashcards from mistakes), a source-grounded lecture pipeline (page-by-page extraction with AI vision for scans and figures, sections by the lecture's own headings with page references, a stored structured record per section, a coverage check with "Fill the gaps"), step-by-step problem walkthroughs with "Try a similar one", an "Ask about this lecture" box, and a course library (up to 60 files per course, unlimited courses, rename / delete / reorder, resume after interruption).
+
+**Storage:** courses are kept in the browser's IndexedDB on the device (the limit is set by the browser, usually hundreds of MB; the Course tab shows used / available). Clearing the site's data erases them. A full storage shows a friendly message. Lectures saved by the earlier version are moved automatically and offered for processing.
+
+### New optional environment variables (all optional; the app works with the free keys only)
+| Name | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Turns on Claude. Sonnet 5.5 is used first for the hard jobs (lecture structuring, mock exam, gap analysis); Haiku 5.5 is a cheap fallback for everything else. Without it, the free Gemini / OpenRouter models do all jobs. |
+| `CLAUDE_DISABLED=1` | Kill switch: never call Claude, even if the key is set. |
+| `COMPLEX_PROVIDER=gemini` | Keep the hard jobs on Gemini first; Claude only as fallback. |
+| `CLAUDE_FAST_MODEL`, `CLAUDE_STRONG_MODEL` | Override model ids (defaults `claude-haiku-5-5`, `claude-sonnet-5-5`). |
+| `RATE_LIMIT_MAX` | Requests per IP per window. Default raised from 40 to 150 because processing a lecture makes many requests. |
+
+### Budget notes (prices checked 27 Nov 2026, see the final report)
+Haiku 5.5: $0.10 in / $0.50 out per million tokens up to 100,000 prompt tokens ($0.50 / $2.50 above). Sonnet 5.5: $2 in / $10 out. The app never sends more than about 55,000 characters in one request, processes each lecture once and reuses the stored records. Open the hidden request counter by tapping the Bahrawy logo 5 times (or add `?debug=1` to the address). It counts on that device only; set a spend limit in the Anthropic console as the real safety net.

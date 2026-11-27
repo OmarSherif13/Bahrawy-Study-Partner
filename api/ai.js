@@ -6,10 +6,12 @@
  *   -> 200 { text }                       the answer
  *   -> 429 { error:"slow_down", message } per-IP rate limit
  *   -> 503 { error:"resting",  message }  every model failed ("Bahrawy is resting, try again in a minute.")
- * GET  /api/ai   -> { ok:true, gemini:bool, openrouter:bool }   (health check, never shows keys)
+ * GET  /api/ai   -> { ok:true, gemini:bool, openrouter:bool, claude:bool }   (health check, never shows keys)
  *
- * Models are tried in order: Google Gemini free tier first, then OpenRouter free models.
- * Keys come from the environment variables GEMINI_API_KEY and OPENROUTER_API_KEY only.
+ * Models are tried in order. Cheap tasks (quick / default): Gemini free tier, then Claude Haiku 5.5 (only if
+ * ANTHROPIC_API_KEY is set), then OpenRouter free models. Hard tasks (complex: lecture structuring, mock exam,
+ * gap analysis): Claude Sonnet 5.5 first when the key is set, then the same chain.
+ * Keys come from the environment variables GEMINI_API_KEY, OPENROUTER_API_KEY and (optional) ANTHROPIC_API_KEY.
  */
 
 const FRIENDLY = "Bahrawy is resting, try again in a minute.";
@@ -35,6 +37,12 @@ function config() {
   return {
     geminiKey: e.GEMINI_API_KEY || "",
     orKey: e.OPENROUTER_API_KEY || "",
+    // Paid, optional. Checked 27 Nov 2026: Haiku 5.5 = $0.10 in / $0.50 out per million tokens (up to 100k-token prompts,
+    // five times more above that), Sonnet 5.5 = $2 in / $10 out. CLAUDE_DISABLED=1 is the budget kill switch.
+    claudeKey: e.CLAUDE_DISABLED === "1" ? "" : (e.ANTHROPIC_API_KEY || ""),
+    claudeFast: e.CLAUDE_FAST_MODEL || "claude-haiku-5-5",
+    claudeStrong: e.CLAUDE_STRONG_MODEL || "claude-sonnet-5-5",
+    complexFirst: e.COMPLEX_PROVIDER === "gemini" ? "gemini" : "claude",
     gemini: {
       // Flash-Lite models: about 500 requests/day free, accept images. Used first for quick tasks.
       quick: list(e.GEMINI_MODELS_QUICK, ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]),
@@ -55,7 +63,7 @@ function config() {
       "inclusionai/ling-3.2-flash:free",
       "openrouter/free",
     ]),
-    rlMax: Number(e.RATE_LIMIT_MAX) || 40,
+    rlMax: Number(e.RATE_LIMIT_MAX) || 150,   // lecture processing makes many requests (scanned pages, structuring)
     rlWindow: Number(e.RATE_LIMIT_WINDOW_MS) || 600000,
     allowed: list(e.ALLOWED_ORIGINS, []),
     denyCollect: e.OPENROUTER_DENY_DATA_COLLECTION === "1",
@@ -145,6 +153,10 @@ function parseRequest(raw) {
 // The app asks for JSON with "Return ONLY JSON..." / "Return ONLY a JSON array...".
 function expectation(prompt) {
   if (!/Return ONLY (a )?JSON/i.test(prompt)) return null;
+  if (prompt.includes('{"records":[')) return "struct";
+  if (prompt.includes('{"items":[{"heading"')) return "walk";
+  if (prompt.includes('{"asked":')) return "problem";
+  if (prompt.includes('{"found":')) return "ask";
   if (prompt.includes('JSON array of objects: {"type"')) return "quiz";
   if (prompt.includes('"q":"","a":"","topic"')) return "cards";
   if (prompt.includes('"pieces"')) return "lesson";
@@ -185,6 +197,34 @@ function validate(kind, text) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { ok: false };
   if (kind === "lesson") {
     if (!Array.isArray(obj.pieces) || !obj.pieces.length || !obj.pieces.every((p) => p && nonEmpty(p.text))) return { ok: false };
+  } else if (kind === "struct") {
+    const arr = (x) => (Array.isArray(x) ? x : []);
+    const str = (x) => (typeof x === "string" ? x : x && typeof x === "object" ? Object.values(x).filter((v) => typeof v === "string").join(" ") : "");
+    const recs = arr(obj.records).filter((r) => r && nonEmpty(String(r.id || ""))).map((r) => ({
+      id: String(r.id), topic: str(r.topic),
+      defs: arr(r.defs).map((d) => ({ t: str(d && d.t), d: str(d && d.d) })).filter((d) => d.t || d.d),
+      points: arr(r.points).map(str).filter(Boolean),
+      formulas: arr(r.formulas).map(str).filter(Boolean),
+      examples: arr(r.examples).map(str).filter(Boolean),
+      problems: arr(r.problems).map((p) => ({ q: str(p && p.q), solved: !!(p && p.solved), a: str(p && p.a) })).filter((p) => p.q),
+      stress: arr(r.stress).map(str).filter(Boolean),
+    }));
+    if (!recs.length) return { ok: false };
+    obj.records = recs;
+  } else if (kind === "walk") {
+    if (!Array.isArray(obj.items)) return { ok: false };
+    obj.items = obj.items.filter((i) => i && nonEmpty(i.text)).map((i) => ({ heading: String(i.heading || ""), text: String(i.text), src: String(i.src || "") }));
+    if (!obj.items.length) return { ok: false };
+  } else if (kind === "problem") {
+    if (!nonEmpty(obj.asked) || !Array.isArray(obj.steps)) return { ok: false };
+    obj.steps = obj.steps.filter((s) => s && nonEmpty(s.do)).map((s) => ({ do: String(s.do), why: String(s.why || "") }));
+    if (!obj.steps.length || !nonEmpty(obj.answer)) return { ok: false };
+    obj.idea = String(obj.idea || ""); obj.src = String(obj.src || "");
+  } else if (kind === "ask") {
+    if (typeof obj.found !== "boolean") return { ok: false };
+    obj.sources = Array.isArray(obj.sources) ? obj.sources.map(String).filter(Boolean) : [];
+    obj.answer = String(obj.answer || "");
+    if (obj.found && !obj.answer.trim()) return { ok: false };
   } else if (kind === "recall") {
     const list = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === "object") : []);
     obj.right = list(obj.right).filter((i) => nonEmpty(i.note));
@@ -244,7 +284,8 @@ async function callGemini(cfg, model, req, timeoutMs, structured) {
   const parts = (cand && cand.content && cand.content.parts) || [];
   const text = parts.filter((p) => p && typeof p.text === "string" && !p.thought).map((p) => p.text).join("");
   if (!nonEmpty(text)) return { ok: false, kind: j.promptFeedback && j.promptFeedback.blockReason ? "safety" : "empty", cool: 0 };
-  return { ok: true, text };
+  const um = j.usageMetadata || {};
+  return { ok: true, text, usage: { in: um.promptTokenCount || 0, out: um.candidatesTokenCount || 0 } };
 }
 
 async function callOpenRouter(cfg, model, req, timeoutMs, structured, referer) {
@@ -276,7 +317,35 @@ async function callOpenRouter(cfg, model, req, timeoutMs, structured, referer) {
   let text = msg && msg.content;
   if (Array.isArray(text)) text = text.map((p) => (p && p.text) || "").join("");
   if (!nonEmpty(text)) return { ok: false, kind: "empty", cool: 0 };
-  return { ok: true, text };
+  const u = (j && j.usage) || {};
+  return { ok: true, text, usage: { in: u.prompt_tokens || 0, out: u.completion_tokens || 0 } };
+}
+
+async function callClaude(cfg, model, req, timeoutMs, structured) {
+  const last = req.messages.length - 1;
+  const messages = req.messages.map((m, i) => {
+    if (i === last && req.images.length) {
+      return {
+        role: m.role,
+        content: req.images.map((im) => ({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } }))
+          .concat([{ type: "text", text: m.content }]),
+      };
+    }
+    return { role: m.role, content: m.content };
+  });
+  const body = { model, max_tokens: structured ? 8000 : 2000, messages };
+  const headers = { "Content-Type": "application/json", "x-api-key": cfg.claudeKey, "anthropic-version": "2023-06-01" };
+  const r = await post("https://api.anthropic.com/v1/messages", headers, body, timeoutMs);
+  if (r.status !== 200) {
+    const c = classify(r.status === 529 ? 503 : r.status, r.text);
+    return Object.assign({ ok: false, status: r.status }, c);
+  }
+  let j;
+  try { j = JSON.parse(r.text); } catch (e) { return { ok: false, kind: "server", cool: 20000 }; }
+  const text = (Array.isArray(j.content) ? j.content : []).filter((p) => p && p.type === "text").map((p) => p.text || "").join("");
+  if (!nonEmpty(text)) return { ok: false, kind: "empty", cool: 0 };
+  const u = j.usage || {};
+  return { ok: true, text, usage: { in: u.input_tokens || 0, out: u.output_tokens || 0 } };
 }
 
 /* ---------------------------------------------------------------- the chain */
@@ -287,11 +356,16 @@ function buildChain(cfg, tier, hasImages) {
     const k = provider + "/" + model;
     if (!seen.has(k)) { seen.add(k); chain.push({ provider, model, key: k }); }
   };
-  if (cfg.geminiKey) {
+  const addGemini = () => {
+    if (!cfg.geminiKey) return;
     let ms = cfg.gemini[tier] || cfg.gemini.default;
     if (hasImages) { ms = ms.filter((m) => cfg.geminiImage.includes(m)); if (!ms.length) ms = cfg.geminiImage; }
     ms.forEach((m) => add("gemini", m));
-  }
+  };
+  // Hard tasks go to the stronger model first (if a Claude key exists). Everything else uses the free tier first.
+  if (tier === "complex" && !hasImages && cfg.claudeKey && cfg.complexFirst === "claude") add("claude", cfg.claudeStrong);
+  addGemini();
+  if (cfg.claudeKey) add("claude", cfg.claudeFast);          // cheap, reliable safety net before the free OpenRouter hosts
   if (cfg.orKey) (hasImages ? cfg.orImage : cfg.or).forEach((m) => add("openrouter", m));
   return chain;
 }
@@ -301,8 +375,8 @@ async function answer(cfg, req, referer) {
   const kind = expectation(prompt);
   const structured = kind !== null;
   const hasImages = req.images.length > 0;
-  const long = kind === "quiz" || kind === "cards" || kind === "lesson" || kind === "recall" || hasImages;
-  const perAttempt = long ? 25000 : req.tier === "quick" ? 8000 : 15000;
+  const long = ["quiz", "cards", "lesson", "recall", "struct", "walk", "problem", "ask"].includes(kind) || hasImages;
+  const perAttempt = long ? (req.tier === "complex" ? 38000 : 25000) : req.tier === "quick" ? 8000 : 15000;
   const chain = buildChain(cfg, req.tier, hasImages);
   const end = Date.now() + TOTAL_BUDGET_MS;
 
@@ -319,7 +393,9 @@ async function answer(cfg, req, referer) {
       try {
         r = c.provider === "gemini"
           ? await callGemini(cfg, c.model, r0, timeout, structured)
-          : await callOpenRouter(cfg, c.model, r0, timeout, structured, referer);
+          : c.provider === "claude"
+            ? await callClaude(cfg, c.model, r0, timeout, structured)
+            : await callOpenRouter(cfg, c.model, r0, timeout, structured, referer);
       } catch (e) {
         r = { ok: false, kind: e && e.name === "AbortError" ? "timeout" : "network", cool: 20000 };
       }
@@ -329,7 +405,11 @@ async function answer(cfg, req, referer) {
         return { failed: true };
       }
       const v = validate(kind, r.text);
-      if (v.ok) return { text: v.text };
+      if (v.ok) {
+        const u = r.usage || { in: 0, out: 0 };
+        console.log("[ai] ok " + c.key + " tier=" + req.tier + " in=" + u.in + " out=" + u.out);   // never logs content
+        return { text: v.text, model: c.provider + ":" + c.model, usage: u };
+      }
       console.warn("[ai] " + c.key + " returned an invalid " + (kind || "text") + " answer" + (tryNo === 0 ? ", retrying" : ""));
     }
     return { failed: true };
@@ -340,16 +420,16 @@ async function answer(cfg, req, referer) {
     if ((cooldown.get(c.key) || 0) > Date.now()) continue;   // recently rate-limited or broken
     attempted++;
     const out = await attemptModel(c);
-    if (out.text) return out.text;
+    if (out.text) return out;
     if (out.stop) break;
   }
   if (!attempted) {
     // everything is cooling down: give the first model of each provider one more chance
     const firsts = [];
-    ["gemini", "openrouter"].forEach((p) => { const f = chain.find((c) => c.provider === p); if (f) firsts.push(f); });
+    ["gemini", "claude", "openrouter"].forEach((p) => { const f = chain.find((c) => c.provider === p); if (f) firsts.push(f); });
     for (const c of firsts) {
       const out = await attemptModel(c);
-      if (out.text) return out.text;
+      if (out.text) return out;
       if (out.stop) break;
     }
   }
@@ -369,7 +449,7 @@ async function handler(req, res) {
     return res.end();
   }
   if (req.method === "GET") {
-    return send(res, 200, { ok: true, gemini: !!cfg.geminiKey, openrouter: !!cfg.orKey });
+    return send(res, 200, { ok: true, gemini: !!cfg.geminiKey, openrouter: !!cfg.orKey, claude: !!cfg.claudeKey });
   }
   if (req.method !== "POST") return send(res, 405, { error: "method", message: BAD });
 
@@ -388,17 +468,17 @@ async function handler(req, res) {
   if (!parsed) return send(res, 400, { error: "bad_request", message: BAD });
   if (parsed.tooBig) return send(res, 413, { error: "too_big", message: BAD });
 
-  if (!cfg.geminiKey && !cfg.orKey) {
-    console.error("[ai] no API keys configured (GEMINI_API_KEY / OPENROUTER_API_KEY)");
+  if (!cfg.geminiKey && !cfg.orKey && !cfg.claudeKey) {
+    console.error("[ai] no API keys configured (GEMINI_API_KEY / OPENROUTER_API_KEY / ANTHROPIC_API_KEY)");
     return send(res, 503, { error: "resting", message: FRIENDLY });
   }
 
-  let text = null;
-  try { text = await answer(cfg, parsed, origin); }
+  let out = null;
+  try { out = await answer(cfg, parsed, origin); }
   catch (e) { console.error("[ai] unexpected error: " + (e && e.name)); }
 
-  if (!text) return send(res, 503, { error: "resting", message: FRIENDLY });
-  return send(res, 200, { text });
+  if (!out || !out.text) return send(res, 503, { error: "resting", message: FRIENDLY });
+  return send(res, 200, { text: out.text, model: out.model, usage: out.usage });   // model + token counts feed the team's hidden usage counter
 }
 
 module.exports = handler;
