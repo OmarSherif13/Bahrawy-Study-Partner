@@ -200,3 +200,8 @@ Focus (Stuck / tiny-move / reminder notes) uses the same guards; when a Focus no
 - New home: greeting row, "Stuck on homework?" hero (opens Stuck), 2×2 Study tools, "Continue studying" cards (only when a course exists). The star pill appears only once there is at least one star.
 - Floating tab bar with Stuck as the raised centre button. Chat has a top bar (back, "AI Tutor", "New question"), navy student bubbles, outlined tutor bubbles, pill input with a round send button.
 - No behaviour, AI call, test id or text changed (except the new labels on the home screen).
+
+## Body doubling + cleanup/responsive pass
+- Focus > "Work alongside me": AI works its own steps one at a time (max one ahead, never the final result; leak check + safe fallback). See TEST_CHECKLIST_BODY_DOUBLING.md.
+- Text cut/moved: legal and storage text now lives on one Privacy & data page; tips behind "?"; advanced options under "More options". Changed strings are in EN/FR/AR. Terms and How-it-works pages are English only.
+- Layout: phones get bottom nav; 768px+ side nav and a 760px reading column; 1024px+ two-column Course. Uses rem/clamp, dvh, safe areas, keyboard handling, reduced motion.

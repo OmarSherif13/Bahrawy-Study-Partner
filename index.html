@@ -105,7 +105,7 @@
 })();
 </script>
 <meta name="color-scheme" content="dark light">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Bahrawy — AI Study Partner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,26 +148,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 textarea,input,select{font:inherit;color:var(--ink)}
 :focus-visible{outline:2px solid var(--indigo);outline-offset:3px}
 .wrap{max-width:680px;margin:0 auto;padding:0 16px}
-.tiny{font-size:13px;color:var(--muted)} .note{font-size:14px;color:var(--muted)}
+.tiny{font-size:0.8125rem;color:var(--muted)} .note{font-size:0.875rem;color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* header */
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .hrow{display:flex;align-items:center;gap:8px;padding-top:10px;padding-bottom:6px}
 .logo{width:38px;height:38px;flex:none}
-.brand{min-width:0}.brand h1{font-size:26px}
-.brand small{display:block;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+.brand{min-width:0}.brand h1{font-size:1.625rem}
+.brand small{display:block;color:var(--muted);font-size:0.75rem;letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
 .hspace{flex:1}
-@media (max-width:440px){.brand small{display:none}.brand h1{font-size:23px}.hrow{gap:6px}.logo{width:34px;height:34px}}
-.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 9px;min-height:40px;font-weight:500;font-size:12.5px;white-space:nowrap}
+@media (max-width:440px){.brand small{display:none}.brand h1{font-size:1.438rem}.hrow{gap:6px}.logo{width:34px;height:34px}}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 9px;min-height:40px;font-weight:500;font-size:0.7812rem;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--indigo-l);border-color:color-mix(in srgb,var(--indigo) 50%,transparent);color:var(--indigo)}
-.badge{font-size:12px;color:var(--muted);padding:0 0 8px}
+.badge{font-size:0.75rem;color:var(--muted);padding:0 0 8px}
 .badge b{color:var(--mint)} .badge.off b{color:var(--coral)}
 
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safe)}
 nav .wrap{display:flex;gap:2px;padding-top:6px;padding-bottom:6px}
-nav button{flex:1;position:relative;border:0;background:transparent;border-radius:10px;padding:8px 2px 6px;min-height:56px;font-weight:500;font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button{flex:1;position:relative;border:0;background:transparent;border-radius:10px;padding:8px 2px 6px;min-height:56px;font-weight:500;font-size:0.7188rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
 nav button svg{width:22px;height:22px}
 nav button[aria-selected="true"]{color:var(--indigo)}
 nav button[aria-selected="true"]::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:2px;border-radius:2px;background:var(--indigo);box-shadow:0 0 12px var(--glow)}
@@ -175,9 +175,9 @@ nav button[aria-selected="true"]::before{content:"";position:absolute;top:-7px;l
 section[hidden]{display:none}
 .panel{padding:20px 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 14px}
-.card h2{font-size:27px;margin-bottom:6px}
+.card h2{font-size:1.688rem;margin-bottom:6px}
 .lead{color:var(--muted);margin:0 0 12px}
-label{display:block;font-weight:500;font-size:14px;margin:14px 0 6px}
+label{display:block;font-weight:500;font-size:0.875rem;margin:14px 0 6px}
 label small{font-weight:400;color:var(--muted)}
 textarea,input[type=text],input[type=date],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg2);min-height:48px}
 textarea::placeholder,input::placeholder{color:color-mix(in srgb,var(--muted) 75%,transparent)}
@@ -199,7 +199,7 @@ textarea{min-height:92px;resize:vertical}
 .msg{display:flex;gap:10px;align-items:flex-start}
 .msg .av{width:34px;height:34px;flex:none}
 .bubble{background:var(--card2);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:12px 14px;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
-.bubble .tag{display:block;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--indigo);margin-bottom:4px}
+.bubble .tag{display:block;font-size:0.6875rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--indigo);margin-bottom:4px}
 .bubble.l1{border-left:3px solid var(--indigo)}.bubble.l2{border-left:3px solid var(--mustard)}.bubble.l3{border-left:3px solid var(--coral)}
 .bubble.ok{background:var(--mint-l);border-color:color-mix(in srgb,var(--mint) 35%,transparent)}
 .bubble .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -209,13 +209,13 @@ textarea{min-height:92px;resize:vertical}
 .dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--indigo);opacity:.35;animation:b 1s infinite}
 .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
 @keyframes b{50%{opacity:1;transform:translateY(-3px)}}
-.hint-end{background:var(--mint-l);border:1px solid color-mix(in srgb,var(--mint) 35%,transparent);border-radius:10px;padding:12px;margin-top:10px;font-size:15px}
+.hint-end{background:var(--mint-l);border:1px solid color-mix(in srgb,var(--mint) 35%,transparent);border-radius:10px;padding:12px;margin-top:10px;font-size:0.9375rem}
 .hint-end.bad{background:var(--coral-l);border-color:color-mix(in srgb,var(--coral) 38%,transparent)}
 .hint-end.mid{background:var(--mustard-l);border-color:color-mix(in srgb,var(--mustard) 38%,transparent)}
 
 /* hint ladder as a beam of light */
 .ladder{display:flex;gap:6px}
-.rung{flex:1;border-radius:8px;padding:9px 6px;text-align:center;font-size:12.5px;font-weight:600;background:var(--bg2);color:var(--muted);border:1px solid var(--line);transition:all .4s}
+.rung{flex:1;border-radius:8px;padding:9px 6px;text-align:center;font-size:0.7812rem;font-weight:600;background:var(--bg2);color:var(--muted);border:1px solid var(--line);transition:all .4s}
 .rung.on{background:var(--indigo-l);color:var(--indigo);border-color:color-mix(in srgb,var(--indigo) 55%,transparent);box-shadow:0 0 18px -4px var(--glow)}
 .rung.l2.on{background:var(--mustard-l);color:var(--mustard);border-color:color-mix(in srgb,var(--mustard) 55%,transparent);box-shadow:0 0 18px -4px var(--mustard)}
 .rung.l3.on{background:var(--coral-l);color:var(--coral);border-color:color-mix(in srgb,var(--coral) 55%,transparent);box-shadow:0 0 18px -4px var(--coral)}
@@ -227,16 +227,16 @@ textarea{min-height:92px;resize:vertical}
 .ring.brk::before{background:radial-gradient(circle,color-mix(in srgb,var(--mint) 55%,transparent) 0%,transparent 66%)}
 .ring svg{position:relative;width:100%;height:100%;transform:rotate(-90deg)}
 .ring .trk{stroke:var(--line)}.ring .arc{stroke:var(--indigo);transition:stroke-dashoffset 1s linear}.ring.brk .arc{stroke:var(--mint)}
-.ring .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:var(--serif);font-size:32px;font-variant-numeric:tabular-nums;line-height:1}
-.ring .t small{font-family:"Inter",sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
-.status{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:8px;font-weight:600;font-size:13px;background:var(--mint-l);color:var(--mint)}
+.ring .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-family:var(--serif);font-size:2rem;font-variant-numeric:tabular-nums;line-height:1}
+.ring .t small{font-family:"Inter",sans-serif;font-size:0.6875rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.status{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:8px;font-weight:600;font-size:0.8125rem;background:var(--mint-l);color:var(--mint)}
 .status.pause{background:var(--mustard-l);color:var(--mustard)}.status.wait{background:var(--coral-l);color:var(--coral)}
 .steps{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
 .steps li{position:relative;display:flex;gap:12px;align-items:flex-start;padding:6px 8px;border-radius:10px}
 .steps li:not(:last-child)::before{content:"";position:absolute;left:21px;top:34px;bottom:-12px;width:2px;background:var(--line)}
 .steps li.cur{background:var(--indigo-l);font-weight:600}
 .steps li.done{color:var(--muted);text-decoration:line-through}
-.steps .n{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:12.5px;font-weight:600}
+.steps .n{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;font-size:0.7812rem;font-weight:600}
 .steps li.cur .n{background:var(--indigo);color:var(--on);border-color:var(--indigo);box-shadow:0 0 0 4px var(--indigo-l),0 0 16px var(--glow)}
 .steps li.done .n{background:var(--mint-l);border-color:transparent;color:var(--mint)}
 .alert{display:none;align-items:center;gap:10px;background:var(--indigo-l);border:1px solid var(--indigo);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-weight:600;color:var(--indigo)}
@@ -247,7 +247,7 @@ textarea{min-height:92px;resize:vertical}
 @keyframes wob{25%{transform:rotate(14deg)}75%{transform:rotate(-14deg)}}
 .switch{display:flex;align-items:center;gap:10px;margin:12px 0}
 .switch input{width:22px;height:22px;accent-color:var(--indigo);flex:none}
-.switch label{margin:0;font-weight:400;font-size:15px}
+.switch label{margin:0;font-weight:400;font-size:0.9375rem}
 .traits{display:flex;gap:8px;flex-wrap:wrap}
 
 /* course */
@@ -261,32 +261,32 @@ textarea{min-height:92px;resize:vertical}
 #chatBar .row2{display:flex;gap:8px;align-items:flex-end}
 #chatBar textarea{flex:1;min-height:46px;max-height:120px;margin:0;resize:none}
 #chatBar .btn{min-height:46px;min-width:56px;margin:0;display:inline-flex;align-items:center;justify-content:center}
-#chatBar .disc{text-align:center;margin:4px 0 0;font-size:12px}
+#chatBar .disc{text-align:center;margin:4px 0 0;font-size:0.75rem}
 #tab-ladder.chatting{padding-bottom:150px}
-.srcline{font-size:12.5px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.srcline{font-size:0.7812rem;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
 .mode.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px;padding:12px}
 .mode.wide svg{margin:0;flex:none}.mode.wide .mt{display:flex;flex-direction:column;gap:2px}
 .simrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.btn.simp{min-height:44px;padding:8px 14px;font-size:14.5px;display:inline-flex;align-items:center;gap:8px}
+.btn.simp{min-height:44px;padding:8px 14px;font-size:0.9062rem;display:inline-flex;align-items:center;gap:8px}
 .btn.simp svg{width:18px;height:18px;flex:none}
 .simtxt{display:block;white-space:pre-line}
-.simask{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);font-size:15px;width:100%}
-.simask .msg2{margin:8px 0;padding:10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:14.5px;white-space:pre-line}
+.simask{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);font-size:0.9375rem;width:100%}
+.simask .msg2{margin:8px 0;padding:10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:0.9062rem;white-space:pre-line}
 .rsec{padding:14px 0;border-top:1px solid var(--line)}.rsec:first-child{border-top:0;padding-top:0}
-.rhead{font-size:17px;margin:0 0 6px}
-.ritem{padding:6px 0;font-size:15.5px}
-.rq{display:block;font-style:italic;color:var(--muted);font-size:14.5px;margin-bottom:2px}
-.rnone{color:var(--muted);font-size:15px;margin:0}
-.mode b{font-size:15.5px;font-weight:600}.mode small{color:var(--muted);font-size:13px}
+.rhead{font-size:1.062rem;margin:0 0 6px}
+.ritem{padding:6px 0;font-size:0.9688rem}
+.rq{display:block;font-style:italic;color:var(--muted);font-size:0.9062rem;margin-bottom:2px}
+.rnone{color:var(--muted);font-size:0.9375rem;margin:0}
+.mode b{font-size:0.9688rem;font-weight:600}.mode small{color:var(--muted);font-size:0.8125rem}
 .mode[aria-pressed="true"]{border-color:var(--indigo);background:var(--indigo-l);box-shadow:0 0 22px -8px var(--glow)}
-.kind{display:inline-block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:2px 7px;border-radius:6px;background:var(--indigo-l);color:var(--indigo)}
+.kind{display:inline-block;font-size:0.6562rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:2px 7px;border-radius:6px;background:var(--indigo-l);color:var(--indigo)}
 .kind.ex{background:var(--mustard-l);color:var(--mustard)}
 .frow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 .frow:last-child{border-bottom:0}
 .sec{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
 .sec input{width:22px;height:22px;accent-color:var(--indigo);flex:none;margin-top:2px}
-.sec .t{flex:1;min-width:0;font-size:15px}.sec .t small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fcard{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:210px;border:1px solid color-mix(in srgb,var(--indigo) 45%,transparent);background:linear-gradient(180deg,var(--indigo-l),transparent),var(--card2);border-radius:18px;padding:26px;font-family:var(--serif);font-size:27px;line-height:1.2;color:var(--ink);cursor:pointer;box-shadow:0 0 36px -14px var(--glow)}
+.sec .t{flex:1;min-width:0;font-size:0.9375rem}.sec .t small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:210px;border:1px solid color-mix(in srgb,var(--indigo) 45%,transparent);background:linear-gradient(180deg,var(--indigo-l),transparent),var(--card2);border-radius:18px;padding:26px;font-family:var(--serif);font-size:1.688rem;line-height:1.2;color:var(--ink);cursor:pointer;box-shadow:0 0 36px -14px var(--glow)}
 .fcard.back{background:linear-gradient(180deg,var(--mustard-l),transparent),var(--card2);border-color:color-mix(in srgb,var(--mustard) 45%,transparent);box-shadow:none}
 .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:10px;padding:12px 14px;margin:8px 0;min-height:52px}
 .opt:hover{border-color:var(--indigo)}
@@ -294,32 +294,32 @@ textarea{min-height:92px;resize:vertical}
 .pbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 14px}
 .pbar i{display:block;height:100%;background:var(--indigo);box-shadow:0 0 10px var(--glow);transition:width .3s}
 .day{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg2)}
-.day h4{margin:0 0 6px;font-size:15px}
+.day h4{margin:0 0 6px;font-size:0.9375rem}
 .task{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px dashed var(--line)}
 .task input{width:22px;height:22px;accent-color:var(--mint);flex:none;margin-top:2px}
-.task .t{flex:1;min-width:0;font-size:15px}.task.done .t{opacity:.5;text-decoration:line-through}
-.task .btns{margin:6px 0 0}.task .btn{min-height:40px;padding:8px 12px;font-size:14px}
-.score{font-family:var(--serif);font-size:64px;line-height:1;color:var(--indigo)}
+.task .t{flex:1;min-width:0;font-size:0.9375rem}.task.done .t{opacity:.5;text-decoration:line-through}
+.task .btns{margin:6px 0 0}.task .btn{min-height:40px;padding:8px 12px;font-size:0.875rem}
+.score{font-family:var(--serif);font-size:4rem;line-height:1;color:var(--indigo)}
 
 /* home */
 .greet{font-family:var(--serif);font-size:clamp(36px,10vw,50px);line-height:1.02;margin:4px 0 6px}
 .greet em{color:var(--indigo);font-style:italic}
 .now{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--indigo) 45%,transparent);background:linear-gradient(160deg,var(--indigo-l),transparent 65%),var(--card);border-radius:22px;padding:22px 20px;margin:18px 0 14px}
 .now::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;background:radial-gradient(circle,var(--glow),transparent 65%);opacity:.45;pointer-events:none}
-.kicker{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo)}
-.now h2{font-size:32px;margin:8px 0 6px;position:relative;z-index:1}
+.kicker{font-size:0.7188rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--indigo)}
+.now h2{font-size:2rem;margin:8px 0 6px;position:relative;z-index:1}
 .now p{margin:0 0 4px;color:var(--muted);position:relative;z-index:1}
 .now .btns{position:relative;z-index:1;margin-top:16px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
-.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;min-height:92px;text-align:left;color:var(--ink);font-weight:500;font-size:14px}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;min-height:92px;text-align:left;color:var(--ink);font-weight:500;font-size:0.875rem}
 .tile svg{width:22px;height:22px;color:var(--indigo)}
 .tile:hover{border-color:var(--indigo)}
 .sky{padding:16px 16px 12px}
-.sky h3{font-size:15px}.sky svg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;background:radial-gradient(120% 100% at 50% 0%,var(--indigo-l),transparent 70%),var(--bg2)}
-.sky .stat{display:flex;gap:18px;margin-top:10px;font-size:13px;color:var(--muted)}.sky .stat b{color:var(--ink);font-size:18px;font-family:var(--serif);font-weight:400;margin-right:4px}
+.sky h3{font-size:0.9375rem}.sky svg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;background:radial-gradient(120% 100% at 50% 0%,var(--indigo-l),transparent 70%),var(--bg2)}
+.sky .stat{display:flex;gap:18px;margin-top:10px;font-size:0.8125rem;color:var(--muted)}.sky .stat b{color:var(--ink);font-size:1.125rem;font-family:var(--serif);font-weight:400;margin-right:4px}
 @keyframes tw{50%{opacity:.35}}
 .star-new{animation:tw 1.6s infinite}
-#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translate(-50%,14px);opacity:0;pointer-events:none;background:var(--card2);color:var(--ink);border:1px solid color-mix(in srgb,var(--indigo) 50%,transparent);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;box-shadow:0 8px 30px -8px var(--glow);transition:all .3s;z-index:20}
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translate(-50%,14px);opacity:0;pointer-events:none;background:var(--card2);color:var(--ink);border:1px solid color-mix(in srgb,var(--indigo) 50%,transparent);border-radius:999px;padding:9px 16px;font-size:0.875rem;font-weight:500;box-shadow:0 8px 30px -8px var(--glow);transition:all .3s;z-index:20}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .chip[hidden],button[hidden]{display:none!important}
@@ -327,7 +327,7 @@ textarea{min-height:92px;resize:vertical}
    STUDY-BUDDY RESTYLE (visual only): tokens live in :root above
    ================================================================ */
 html{background:var(--page);background-attachment:fixed;min-height:100%}
-body{font-family:var(--font);font-size:15px;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--app);color:var(--ink);padding-bottom:calc(128px + var(--safe))}
+body{font-family:var(--font);font-size:0.9375rem;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--app);color:var(--ink);padding-bottom:calc(128px + var(--safe))}
 @media (min-width:520px){body{border-inline:1.5px solid var(--line);box-shadow:0 30px 80px -30px var(--shade)}}
 h1,h2{font-family:var(--font);font-weight:800;letter-spacing:-.025em;line-height:1.12}
 h3,h4{font-family:var(--font);font-weight:700;letter-spacing:-.015em}
@@ -337,11 +337,11 @@ h3,h4{font-family:var(--font);font-weight:700;letter-spacing:-.015em}
 
 /* header */
 header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.brand h1{font-size:24px;font-weight:800;display:flex;align-items:center;gap:2px}
+.brand h1{font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:2px}
 .brand h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-start:3px;margin-top:8px}
 .brand small{display:none}
 .logo{border-radius:50%}
-.chip{border:1.5px solid var(--outline);border-radius:var(--r-pill);background:var(--card);min-height:var(--tap);padding:6px 14px;font-weight:700;font-size:13.5px;transition:transform .15s ease,background .15s ease}
+.chip{border:1.5px solid var(--outline);border-radius:var(--r-pill);background:var(--card);min-height:var(--tap);padding:6px 14px;font-weight:700;font-size:0.8438rem;transition:transform .15s ease,background .15s ease}
 .chip:active{transform:scale(.97)}
 .chip[aria-pressed="true"]{background:var(--indigo-l);color:var(--ink);border-color:var(--outline)}
 .badge{padding:0 0 8px}.badge b{color:var(--accent-t)}
@@ -359,7 +359,7 @@ header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 90%,transpar
 
 /* cards + inputs */
 .card{background:var(--card);border:1.5px solid var(--outline);border-radius:var(--r-card);box-shadow:none;padding:18px}
-.card h2{font-size:26px}
+.card h2{font-size:1.625rem}
 .panel{padding:12px 0 8px}
 textarea,input[type=text],input[type=date],select{border:1.5px solid var(--outline);border-radius:var(--r);background:var(--card);min-height:var(--tap)}
 label{font-weight:700}
@@ -368,7 +368,7 @@ label{font-weight:700}
 /* tab bar: floating, 5 slots, Stuck raised in the middle */
 nav{left:50%;right:auto;transform:translateX(-50%);bottom:0;width:min(100%,480px);padding:32px 12px calc(10px + var(--safe));background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
 nav .wrap{pointer-events:auto;max-width:none;padding:6px;gap:2px;background:var(--card);border:1.5px solid var(--outline);border-radius:30px;box-shadow:0 12px 30px -14px var(--shade)}
-nav button{border-radius:24px;min-height:56px;min-width:44px;font-weight:700;font-size:11px;color:var(--muted);transition:background .18s ease,color .18s ease}
+nav button{border-radius:24px;min-height:56px;min-width:44px;font-weight:700;font-size:0.6875rem;color:var(--muted);transition:background .18s ease,color .18s ease}
 nav button::before{display:none!important}
 nav button svg{width:24px;height:24px;stroke-width:1.75}
 nav button[aria-selected="true"]{background:var(--indigo-l);color:var(--ink)}
@@ -382,37 +382,37 @@ nav #n-ladder[aria-selected="true"]{color:var(--ink)}
 .greetrow{display:flex;align-items:center;gap:12px;margin:4px 0 4px}
 .greetrow .logo{width:48px;height:48px;border:1.5px solid var(--outline);background:var(--card)}
 .gtxt{flex:1;min-width:0}
-.greet{font-size:20px;line-height:1.2;margin:0}
+.greet{font-size:1.25rem;line-height:1.2;margin:0}
 .greet em{font-style:normal;color:var(--accent-t)}
-.gtxt .lead{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
-.pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:6px 12px;min-height:36px;font-weight:800;font-size:14px}
+.gtxt .lead{margin:2px 0 0;font-size:0.8438rem;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:6px 12px;min-height:36px;font-weight:800;font-size:0.875rem}
 .pill[hidden]{display:none}
 .pill.flame{background:var(--flame-l);color:var(--flame);border:1.5px solid var(--flame-f)}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;background:var(--hero);border:1.5px solid var(--outline);border-radius:24px;padding:20px;margin:16px 0 14px}
 .hero-t{flex:1;min-width:0}
-.hero h2{font-size:26px;margin:0 0 6px}
-.hero p{margin:0 0 14px;color:var(--hero-muted);font-size:14px}
+.hero h2{font-size:1.625rem;margin:0 0 6px}
+.hero p{margin:0 0 14px;color:var(--hero-muted);font-size:0.875rem}
 .sticky{flex:none;width:92px;height:92px;margin-inline-end:2px;background:repeating-linear-gradient(transparent 0 21px,rgba(43,184,163,.28) 21px 22px),#FFFDF5;border:1.5px solid var(--outline);border-radius:14px;transform:rotate(8deg);display:flex;align-items:center;justify-content:center;font:italic 26px/1 var(--math);color:#1C1B3A;box-shadow:0 8px 16px -10px var(--shade)}
 .now{border:1.5px solid var(--outline);background:var(--card);border-radius:var(--r-card);padding:16px 18px;margin:0 0 6px}
 .now::after{display:none}
-.now h2{font-size:19px;margin:6px 0 4px}
-.now p{color:var(--muted);font-size:14px}
-.kicker{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--accent-t)}
-.sech{font-size:18px;font-weight:800;margin:20px 0 10px}
+.now h2{font-size:1.188rem;margin:6px 0 4px}
+.now p{color:var(--muted);font-size:0.875rem}
+.kicker{font-size:0.7188rem;font-weight:800;letter-spacing:.1em;color:var(--accent-t)}
+.sech{font-size:1.125rem;font-weight:800;margin:20px 0 10px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 6px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px solid var(--outline);background:var(--card);border-radius:var(--r-card);padding:14px;min-height:124px;text-align:start;color:var(--ink);transition:transform .15s ease}
 .tile:active{transform:scale(.98)}.tile:hover{border-color:var(--outline)}
 .ti{width:44px;height:44px;border-radius:var(--r-tile);border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 .ti svg,.tile .ti svg{width:22px;height:22px;color:var(--ink)}
 .ti.y{background:var(--mustard-l)}.ti.l{background:var(--lav)}.ti.p{background:var(--coral-l)}.ti.m{background:var(--mint-l)}
-.tile b{font-size:16px;font-weight:800;letter-spacing:-.01em}
-.tile small{font-size:13px;color:var(--muted);font-weight:500;overflow-wrap:anywhere;max-width:100%}
+.tile b{font-size:1rem;font-weight:800;letter-spacing:-.01em}
+.tile small{font-size:0.8125rem;color:var(--muted);font-weight:500;overflow-wrap:anywhere;max-width:100%}
 .hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px;scrollbar-width:none}
 .hscroll::-webkit-scrollbar{display:none}
 .cont{flex:none;width:190px;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;text-align:start;border:1.5px solid var(--outline);background:var(--card);color:var(--ink);border-radius:var(--r-card);padding:10px}
-.cont .th{height:84px;border-radius:var(--r-tile);background:var(--lav);border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:8px}
-.cont b{font-size:14.5px;font-weight:800;overflow-wrap:anywhere}.cont small{color:var(--muted);font-size:12.5px}
-.sky{padding:16px}.sky h3{font-size:16px;font-weight:800}
+.cont .th{height:84px;border-radius:var(--r-tile);background:var(--lav);border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;font-size:2.125rem;margin-bottom:8px}
+.cont b{font-size:0.9062rem;font-weight:800;overflow-wrap:anywhere}.cont small{color:var(--muted);font-size:0.7812rem}
+.sky{padding:16px}.sky h3{font-size:1rem;font-weight:800}
 .sky svg{background:var(--bg2);border-radius:var(--r-tile)}
 .sky .stat b{font-family:var(--font);font-weight:800;margin-inline-end:4px}
 
@@ -423,9 +423,9 @@ nav #n-ladder[aria-selected="true"]{color:var(--ink)}
 .iconbtn:active{transform:scale(.95)}.iconbtn svg{width:22px;height:22px}
 html[dir="rtl"] .iconbtn svg{transform:scaleX(-1)}
 .tb-t{flex:1;min-width:0;text-align:center}
-.tb-t b{display:block;font-size:17px;font-weight:800}
-.tb-t #qsum{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.textact{border:0;background:none;color:var(--accent-t);font-weight:800;font-size:14px;min-height:var(--tap);padding:0 6px}
+.tb-t b{display:block;font-size:1.062rem;font-weight:800}
+.tb-t #qsum{font-size:0.7812rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.textact{border:0;background:none;color:var(--accent-t);font-weight:800;font-size:0.875rem;min-height:var(--tap);padding:0 6px}
 .feed{gap:14px}
 .msg{animation:fu .2s ease both}
 .mine{animation:fu .2s ease both}
@@ -442,21 +442,21 @@ html[dir="rtl"] .iconbtn svg{transform:scaleX(-1)}
 @keyframes sh{to{background-position:-220% 0}}
 #ladderCtl{background:none;border:0;padding:0;margin:0 0 14px}
 #ladderCtl .btns{margin:0;gap:8px}
-#ladderCtl .btn{min-height:var(--tap);padding:8px 16px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--outline)}
+#ladderCtl .btn{min-height:var(--tap);padding:8px 16px;font-size:0.875rem;background:transparent;color:var(--ink);border-color:var(--outline)}
 #ladderCtl #nextHint{background:var(--indigo-l)}
 .hint-end{border-radius:var(--r);border:1.5px solid var(--outline);background:var(--mint-l)}
 #chatBar{left:50%;right:auto;transform:translateX(-50%);width:min(100%,480px);bottom:var(--navh,70px);background:linear-gradient(180deg,transparent,var(--app-end) 34%);border:0;backdrop-filter:none;padding:10px 0 2px}
 #chatBar .wrap{padding-inline:12px}
 #chatBar textarea{border-radius:26px;padding:12px 18px;background:var(--card);min-height:48px}
 #chatBar .btn{border-radius:50%;width:48px;min-width:48px;height:48px;min-height:48px;padding:0}
-#chatBar .disc{font-size:11.5px;color:var(--muted)}
+#chatBar .disc{font-size:0.7188rem;color:var(--muted)}
 #tab-ladder.chatting{padding-bottom:140px}
 .linkbtn{color:var(--accent-t);font-weight:700}
 
 /* solved card + notebook math */
 .done{background:var(--hero);border-radius:24px}
-.donehead{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:0 0 8px}
-.chk{width:32px;height:32px;border-radius:50%;background:var(--indigo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:none;border:1.5px solid var(--outline)}
+.donehead{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;margin:0 0 8px}
+.chk{width:32px;height:32px;border-radius:50%;background:var(--indigo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:1.062rem;flex:none;border:1.5px solid var(--outline)}
 .done .tiny{color:var(--hero-muted)}
 .notebook{font:italic 24px/28px var(--math);background:repeating-linear-gradient(transparent 0 27px,rgba(43,184,163,.3) 27px 28px),#FFFDF5;color:#1C1B3A;border:1.5px solid var(--outline);border-radius:14px;padding:6px 14px;margin:2px 0 10px;overflow-wrap:anywhere}
 #doneCard .btns .btn{flex:1;min-width:130px}
@@ -464,7 +464,7 @@ html[dir="rtl"] .iconbtn svg{transform:scaleX(-1)}
 /* Focus: navy timer card */
 #run .card:has(>.ringbox){background:var(--timer);border-color:var(--timer);color:#fff;border-radius:var(--r-card)}
 #run .card:has(>.ringbox) .tiny,#run .card:has(>.ringbox) .ring .t small{color:rgba(255,255,255,.78)}
-#run .card:has(>.ringbox) .ring .t{color:#fff;font-family:var(--font);font-weight:800;font-size:30px}
+#run .card:has(>.ringbox) .ring .t{color:#fff;font-family:var(--font);font-weight:800;font-size:1.875rem}
 #run .card:has(>.ringbox) .ring .trk{stroke:rgba(255,255,255,.18)}
 #run .card:has(>.ringbox) .arc{stroke:var(--accent)}
 #run .card:has(>.ringbox) .ring::before{background:radial-gradient(circle,rgba(43,184,163,.45) 0%,transparent 66%)}
@@ -501,8 +501,8 @@ html[dir="rtl"] .iconbtn svg{transform:scaleX(-1)}
 
 /* policies */
 #tab-policies .card{border-radius:var(--r-card)}
-#tab-policies h2{font-size:26px}
-#tab-policies p,#tab-policies li{font-size:16px;line-height:1.6}
+#tab-policies h2{font-size:1.625rem}
+#tab-policies p,#tab-policies li{font-size:1rem;line-height:1.6}
 #polBack::before{content:"←";margin-inline-end:6px;font-weight:800}
 html[dir="rtl"] #polBack::before{content:"→"}
 .footline .linkbtn{font-weight:600}
@@ -510,6 +510,104 @@ html[dir="rtl"] #polBack::before{content:"→"}
 /* RTL-safe leftovers */
 .steps li:not(:last-child)::before{left:auto;inset-inline-start:21px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.msg,.mine{opacity:1!important;transform:none!important}}
+
+/* body doubling */
+.bdhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 6px}
+.bdhead h3{font-size:1.062rem;font-weight:800;margin:0}
+.bdsteps{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bdsteps li{display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border-radius:var(--r);background:var(--bg2);animation:fu .2s ease both;overflow-wrap:anywhere}
+.bdsteps li.cur{background:var(--indigo-l);font-weight:600}
+.bdsteps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--card);border:1.5px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;font-size:0.8125rem;font-weight:800}
+.bdsteps[hidden]{display:none}
+.bdsteps li.wait{opacity:.8}
+.bdsay{display:flex;gap:8px;margin-top:12px}
+.bdsay input{flex:1;min-width:0}
+
+/* cleanup: tooltips, More, one-line notes */
+.lblrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lblrow label{margin:14px 0 6px}
+.lblrow h3{margin:0}
+.tip{flex:none;width:var(--tap);height:var(--tap);border-radius:50%;border:0;background:transparent;color:var(--accent-t);font-weight:800;font-size:0.9375rem;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.tip::before{content:"?";width:26px;height:26px;border-radius:50%;border:1.5px solid var(--outline);display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--ink)}
+.tip{font-size:0}.tip::before{font-size:0.875rem}
+.tipbox{margin:0 0 10px;padding:10px 12px;border-radius:var(--r);background:var(--indigo-l);color:var(--ink)}
+.tipbox[hidden]{display:none}
+details.more{margin:12px 0 4px}
+details.more>summary{cursor:pointer;min-height:var(--tap);display:flex;align-items:center;font-weight:700;color:var(--accent-t);list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"+";margin-inline-start:8px;font-weight:800}
+details.more[open]>
+/* ================= RESPONSIVE 320 - 1440 ================= */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,svg,video,canvas{max-width:100%}
+main,.card,.panel{min-width:0}
+h1,h2,h3,.btn,label,summary{overflow-wrap:anywhere}
+pre,code,.math,table{max-width:100%}
+pre,.mathbox,.tablewrap{overflow-x:auto}
+table{display:block;overflow-x:auto;border-collapse:collapse}
+input,select,textarea{max-width:100%}
+.btns{flex-wrap:wrap}
+body{overflow-x:hidden}
+@supports (overflow:clip){body{overflow-x:clip}}
+/* phones */
+@media (max-width:767.98px){
+  body{max-width:none;border-inline:0;box-shadow:none}
+  .hrow{flex-wrap:wrap}
+  .brand{flex:1 1 auto}
+}
+@media (max-width:400px){
+  .hrow{gap:4px}
+  .chip{padding:6px 8px;font-size:.75rem}
+  .brand h1{font-size:1.3rem}
+  .logo{width:30px;height:30px}
+  nav{padding-inline:6px}
+  nav button{font-size:.625rem;padding-inline:2px}
+  .card{padding-inline:14px}
+}
+html.kb nav{display:none}
+html.kb #chatBar{bottom:0}
+html.kb body{padding-bottom:140px}
+@media (orientation:landscape) and (max-height:480px){
+  nav button{min-height:44px}
+  nav #n-ladder svg{margin-top:-18px;padding:9px}
+  nav{padding-top:16px}
+  body{padding-bottom:calc(96px + var(--safe))}
+}
+/* tablet + desktop: side navigation, centred reading column */
+@media (min-width:768px){
+  :root{--sidew:92px}
+  body{max-width:none;margin:0;border:0;box-shadow:none;padding-inline-start:var(--sidew);padding-bottom:calc(96px + var(--safe))}
+  nav{left:auto;right:auto;inset-inline-start:0;inset-inline-end:auto;top:0;bottom:0;transform:none;width:var(--sidew);height:100dvh;padding:16px 10px calc(16px + var(--safe));display:flex;align-items:center;justify-content:center}
+  nav .wrap{flex-direction:column;width:100%;padding:8px 6px;gap:6px;border-radius:26px;max-height:100%;overflow-y:auto}
+  nav button{width:100%;min-height:64px}
+  nav #n-ladder svg{margin-top:0;border:0;padding:10px;width:24px;height:24px}
+  nav #n-ladder{order:-1}
+  header .hrow,header>.wrap,main.wrap{max-width:760px;margin-inline:auto}
+  #chatBar{left:auto;right:auto;inset-inline-start:var(--sidew);inset-inline-end:0;transform:none;width:auto;bottom:0;padding-bottom:var(--safe)}
+  #chatBar .wrap{max-width:760px;margin-inline:auto}
+  #toast{bottom:24px}
+  html.kb nav{display:flex}
+}
+@media (min-width:1024px){
+  :root{--sidew:200px}
+  nav button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:.875rem;padding-inline:16px}
+  nav button svg{flex:none}
+  body:has(#tab-course:not([hidden]):has(#modes:not([hidden]))) :is(header .hrow,header>.wrap,main.wrap){max-width:1100px}
+  .panel{max-width:760px;margin-inline:auto}
+  #tab-course:has(#modes:not([hidden])){max-width:none}
+  #tab-course:not([hidden]):has(#modes:not([hidden])){display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+  #tab-course>.card:first-child{grid-column:1;grid-row:1}
+  #tab-course>#libCard{grid-column:1;grid-row:2}
+  #tab-course>#modes{grid-column:2;grid-row:1 / span 2}
+  #chatBar .wrap{max-width:720px}
+}
+@media (min-width:1440px){:root{--sidew:220px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+summary::after{content:"\2212"}
+.consentline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;padding:10px 12px;border-radius:var(--r);background:var(--indigo-l)}
+.consentline .tiny{color:var(--ink)}
+.consentline .btn{min-height:var(--tap);padding:6px 16px}
+.iconchip{padding:6px 10px}
 </style>
 </head>
 <body>
@@ -519,6 +617,7 @@ html[dir="rtl"] #polBack::before{content:"→"}
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><use href="#face"/></svg>
     <div class="brand"><h1>Bahrawy</h1><small>study partner</small></div>
     <div class="hspace"></div>
+    <button class="chip iconchip" id="infoBtn" data-ui-aria="priv" aria-label="Privacy &amp; data"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
     <button class="chip" id="themeBtn" aria-label="Switch between dark and light theme"><span id="themeTxt">Light</span></button>
     <button class="chip" id="soundBtn" aria-pressed="false" title="Sound is off by default"><span id="soundTxt">Sound off</span></button>
   </div>
@@ -538,11 +637,11 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <section id="tab-home" class="panel">
   <div class="greetrow">
     <svg class="logo av" viewBox="0 0 64 64" aria-hidden="true"><use href="#face"/></svg>
-    <div class="gtxt"><h2 class="greet" id="greet"></h2><p class="lead">One thing at a time. Here is the one for now.</p></div>
+    <div class="gtxt"><h2 class="greet" id="greet"></h2></div>
     <span class="pill flame" id="starPill" hidden></span>
   </div>
   <div class="hero">
-    <div class="hero-t"><h2>Stuck on homework?</h2><p>Type it in and we'll solve it together, one small step at a time.</p>
+    <div class="hero-t"><h2>Stuck on homework?</h2><p data-ui="heroSub">Type it. We'll solve it in small steps.</p>
       <button class="btn" id="heroStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Help me start</button></div>
     <div class="sticky" aria-hidden="true"><span>x&sup2; = ?</span></div>
   </div>
@@ -556,10 +655,10 @@ html[dir="rtl"] #polBack::before{content:"→"}
   </div>
   <div id="contBox" hidden><h3 class="sech">Continue studying</h3><div class="hscroll" id="contRow"></div></div>
   <div class="card sky">
-    <h3>Your sky</h3>
+    <div class="lblrow"><h3>Your sky</h3><button type="button" class="tip" aria-controls="skyTipBox" aria-expanded="false" data-ui-aria="tipLabel" aria-label="More info">?</button></div>
+    <p class="tiny tipbox" id="skyTipBox" data-ui="skyTip" hidden>Every finished step adds a star. Stars stay, and there are no streaks to lose.</p>
     <div id="skyBox"></div>
     <div class="stat" id="skyStat"></div>
-    <p class="tiny" style="margin:8px 0 0">Every step you finish adds a star. Stars never disappear, there are no streaks to lose.</p>
   </div>
 </section>
 
@@ -567,8 +666,8 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <section id="tab-ladder" class="panel" hidden>
   <div class="card" id="stuckForm">
     <h2>Stuck on something?</h2>
-    <p class="lead">Type the exercise or the idea you're stuck on. I help in small steps, and we find the answer together.</p>
-    <label for="ex">The exercise or concept</label>
+    <div class="lblrow"><label for="ex" data-ui="exLabel">Your exercise</label><button type="button" class="tip" aria-controls="aiTip1" aria-expanded="false" data-ui-aria="tipLabel" aria-label="More info">?</button></div>
+    <p class="tiny tipbox" id="aiTip1" data-ui="aiTip" hidden>Bahrawy can be wrong. Check answers against your course.</p>
     <textarea id="ex" placeholder="e.g. Solve for x: 2x + 5 = 17"></textarea>
     <button type="button" class="linkbtn" id="triedLink" aria-expanded="false" aria-controls="triedBox">I already tried something</button>
     <div id="triedBox" hidden>
@@ -577,10 +676,9 @@ html[dir="rtl"] #polBack::before{content:"→"}
     </div>
     <div class="btns">
       <button class="btn" id="startLadder">Help me start</button>
-      <button class="btn soft" id="demoEx">Try the demo exercise</button>
-      <button class="btn soft" id="demoCon">Try the demo concept</button>
+      <button class="btn ghost" id="demoEx">Try the demo exercise</button>
+      <button class="btn ghost" id="demoCon">Try the demo concept</button>
     </div>
-    <p class="tiny aidisc" style="margin:10px 0 0">Bahrawy can be wrong. Check answers against your course.</p>
   </div>
   <div class="topbar" id="stuckBar" hidden>
     <button type="button" class="iconbtn" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -616,14 +714,16 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <section id="tab-focus" class="panel" hidden>
   <div id="setup" class="card">
     <h2>Focus session</h2>
-    <p class="lead">Pick one task and a work time. I'll keep you company and give you gentle reminders. You decide how often, and you can pause them any time.</p>
+    <p class="lead" data-ui="focusLead">Pick one task and a time.</p>
     <label for="task">What are you working on?</label>
     <input type="text" id="task" placeholder="e.g. the equation exercise">
     <button type="button" class="chip" id="focusChip" hidden style="white-space:normal;margin-top:8px"></button>
-    <p class="tiny aidisc" style="margin:6px 0 0">Bahrawy can be wrong. Check answers against your course.</p>
-    <label for="stepsIn">Small steps <small>(one per line, or let me split it)</small></label>
+    <div class="lblrow" style="justify-content:flex-end;margin:2px 0 0"><button type="button" class="tip" aria-controls="aiTip2" aria-expanded="false" data-ui-aria="tipLabel" aria-label="More info">?</button></div>
+    <p class="tiny tipbox" id="aiTip2" data-ui="aiTip" hidden>Bahrawy can be wrong. Check answers against your course.</p>
+    <label for="stepsIn" data-ui="stepsLabel">Steps (one per line)</label>
     <textarea id="stepsIn" placeholder="Read the exercise&#10;Write what I know&#10;Try the first step"></textarea>
-    <div class="btns" style="margin-top:8px"><button class="btn soft" id="splitBtn">Split it for me</button></div>
+    <div class="btns" style="margin-top:8px"><button class="btn ghost" id="splitBtn">Split it for me</button></div>
+    <details class="more" id="focusMore"><summary data-ui="more">More options</summary>
     <div class="row" style="margin-top:6px">
       <div><label for="dur">Work time</label>
         <select id="dur"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="40">40 minutes</option></select></div>
@@ -631,8 +731,10 @@ html[dir="rtl"] #polBack::before{content:"→"}
         <select id="every"><option value="0.33">20 seconds (demo)</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3" selected>3 minutes</option><option value="5">5 minutes</option></select></div>
     </div>
     <div class="switch"><input type="checkbox" id="showClock" checked><label for="showClock">Show the minutes left</label></div>
+    </details>
+    <div class="switch"><input type="checkbox" id="bdOn"><label for="bdOn" data-bd="toggle">Work alongside me</label></div>
+    <p class="tiny" data-bd="toggleHint" style="margin:-4px 0 10px">I do my own version of the exercise, one step at a time.</p>
     <div class="btns"><button class="btn" id="startSess">Start my session</button></div>
-    <p class="tiny" style="margin-top:12px">No camera, no tracking. I only know what you tell me and when you tap.</p>
   </div>
 
   <div id="run" hidden>
@@ -652,6 +754,14 @@ html[dir="rtl"] #polBack::before{content:"→"}
       <ul class="steps" id="stepList"></ul>
     </div>
 
+    <div class="card" id="runCtl">
+      <div class="btns" style="margin-top:0">
+        <button class="btn ghost" id="bRem">Pause reminders</button>
+        <button class="btn ghost" id="bPause">Pause timer</button>
+        <button class="btn ghost" id="bStop">End session</button>
+        <button class="btn ghost" id="bdOff" hidden data-bd="off">Turn off alongside</button>
+      </div>
+    </div>
     <div class="card">
       <h3 style="font-size:18px;margin-bottom:8px">How is it going?</h3>
       <div class="btns" style="margin-top:0">
@@ -659,18 +769,20 @@ html[dir="rtl"] #polBack::before{content:"→"}
         <button class="btn soft" id="bProg">In progress</button>
         <button class="btn coral" id="bStuck">I'm stuck</button>
         <button class="btn warm" id="bDist">I got distracted</button>
+        <button class="btn soft" id="bHint" hidden data-bd="hint">Hint</button>
       </div>
     </div>
 
+    <div class="card" id="bdPanel" hidden>
+      <div class="bdhead"><h3 data-bd="panel">Working alongside you</h3><span class="status" id="bdState"></span></div>
+      <div class="switch"><input type="checkbox" id="bdShow" checked><label for="bdShow" data-bd="show">Show my steps</label></div>
+      <div class="switch"><input type="checkbox" id="bdSpeakSw"><label for="bdSpeakSw" data-bd="speak">Read my steps aloud</label></div>
+      <ol class="bdsteps" id="bdList" aria-live="polite"></ol>
+      <p class="tiny" id="bdNote" hidden></p>
+      <div class="bdsay"><input type="text" id="bdSay" dir="auto" aria-label="Report"><button class="btn" id="bdSend" data-bd="send">Send</button></div>
+    </div>
     <div class="feed" id="runFeed" aria-live="polite"></div>
 
-    <div class="card">
-      <div class="btns" style="margin-top:0">
-        <button class="btn ghost" id="bRem">Pause reminders</button>
-        <button class="btn ghost" id="bPause">Pause timer</button>
-        <button class="btn ghost" id="bStop">End session</button>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -678,7 +790,6 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <section id="tab-course" class="panel" hidden>
   <div class="card">
     <h2>My course</h2>
-    <p class="lead">Upload your lectures and exercises. I'll help you understand them, make flashcards and quizzes, and get ready for the exam.</p>
     <label for="cName">Course name</label>
     <input type="text" id="cName" placeholder="e.g. Algebra 1">
     <div class="btns" style="margin-top:8px;align-items:center"><select id="cSel" aria-label="Course" style="flex:1;min-width:0;margin:0"></select><button class="btn soft" id="cNew" style="min-height:44px">New course</button><button class="btn ghost" id="cDel" style="min-height:44px">Delete</button></div>
@@ -690,10 +801,9 @@ html[dir="rtl"] #polBack::before{content:"→"}
       <button class="btn ghost" id="cDemo">Try a demo course</button>
     </div>
     <input type="file" id="cFile" class="sr-only" multiple accept=".pdf,.docx,.txt,.md,.csv,image/*">
-    <div class="switch" style="margin-top:8px"><input type="checkbox" id="cFig" checked><label for="cFig" id="cFigL">Describe diagrams and scanned pages with AI vision (slower, uses more AI requests)</label></div>
-    <p class="tiny" style="margin:8px 0 0">PDF, Word (.docx), text, or a photo of your slides or notes. PowerPoint? Export it as PDF first.</p>
-    <p class="tiny" style="margin:4px 0 0">Saved on this device, in your browser's storage. Only the text of your question and the relevant parts of your course are sent to the AI, and only to answer.</p>
-    <label for="cPaste">Or paste text <small>(from slides, notes, a PDF that won't open)</small></label>
+    <details class="more"><summary data-ui="more">More options</summary><div class="switch" style="margin-top:8px"><input type="checkbox" id="cFig" checked><label for="cFig" id="cFigL">Describe diagrams and scans with AI (slower)</label></div></details>
+    <p class="tiny" style="margin:8px 0 0" data-ui="courseHint">PDF, Word, text or a photo. PowerPoint: export as PDF.</p>
+    <label for="cPaste">Or paste text</label>
     <textarea id="cPaste" placeholder="Paste a lecture or exercise here"></textarea>
     <div class="btns"><button class="btn soft" id="cAddPaste">Add pasted text</button></div>
     <p class="note" id="cStatus" role="status" style="margin:10px 0 0"></p>
@@ -730,15 +840,14 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <section id="tab-me" class="panel" hidden>
   <div class="card">
     <h2>Meet Bahrawy</h2>
-    <p class="lead">Shape how I sound. Tell me about yourself, and about how you'd like me to talk to you, and I'll adapt.</p>
     <label for="pName">Your name <small>(optional)</small></label>
     <input type="text" id="pName" placeholder="So I can cheer for you by name">
     <label for="pLang">Language</label>
     <select id="pLang"><option value="auto">Same as I write</option><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
     <label>Personality</label>
     <div class="traits" id="traits"></div>
-    <div class="switch"><input type="checkbox" id="pEg" checked><label for="pEg">Sprinkle in a few Egyptian Arabic words (yalla, tamam…)</label></div>
-    <label for="pAbout">In your own words: how should Bahrawy sound?</label>
+    <div class="switch"><input type="checkbox" id="pEg" checked><label for="pEg" data-ui="egLabel">Add a few Egyptian Arabic words</label></div>
+    <label for="pAbout" data-ui="aboutLabel">How should Bahrawy sound?</label>
     <textarea id="pAbout"></textarea>
     <div class="btns">
       <button class="btn" id="saveMe">Save</button>
@@ -748,14 +857,13 @@ html[dir="rtl"] #polBack::before{content:"→"}
   </div>
   <div class="card">
     <h3 style="font-size:18px;margin-bottom:6px">How sound works</h3>
-    <p class="note" style="margin:0">Sound is off by default and always quiet: a soft chime and a short spoken line, never an alarm. Every sound also shows up on screen. Use the button at the top to switch it on or off.</p>
+    <p class="note" style="margin:0" data-ui="soundShort">Sound is off by default and always quiet.</p>
     <div class="btns"><button class="btn soft" id="testSound">Test the sound</button></div>
   </div>
   <div class="card">
-    <h3 style="font-size:18px;margin-bottom:6px">Policies</h3>
-    <div class="btns" style="margin:0 0 14px"><button class="btn soft" style="min-height:44px" data-pol="privacy" onclick="showPolicies('privacy')">Privacy</button><button class="btn soft" style="min-height:44px" data-pol="terms" onclick="showPolicies('terms')">Terms</button><button class="btn soft" style="min-height:44px" data-pol="how" onclick="showPolicies('how')">How Bahrawy works</button></div>
+    <div class="btns" style="margin:0 0 14px"><button class="btn soft" id="privBtn" data-pol="privacy" onclick="showPolicies('privacy')" data-ui="priv">Privacy &amp; data</button></div>
     <h3 style="font-size:18px;margin-bottom:6px">Good to know</h3>
-    <p class="note" style="margin:0">Bahrawy is a study helper. It complements your teachers and doesn't replace them. If you feel overwhelmed, a real person, like a teacher, a friend or a student support service, is the best next step.</p>
+    <p class="note" style="margin:0" data-ui="good">Bahrawy is a study helper, not a teacher. If you feel overwhelmed, talk to a real person: a teacher, a friend or student support.</p>
   </div>
 </section>
 
@@ -775,7 +883,7 @@ html[dir="rtl"] #polBack::before{content:"→"}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(window.__wiping)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- capabilities ---------- */
 let sample=null,tts=null,aiDead=false;
@@ -806,7 +914,7 @@ function renderPersonaForm(){
 }
 function savePersona(){
   P.name=$("#pName").value.trim();P.lang=$("#pLang").value;P.egypt=$("#pEg").checked;P.about=$("#pAbout").value.trim()||DEF.about;
-  LS.set("bahrawy.persona",P);applyDir();
+  LS.set("bahrawy.persona",P);applyDir();applyBd();applyUI();
 }
 const LANGN={en:"English",fr:"French",ar:"Arabic"};
 function sys(){
@@ -1498,6 +1606,7 @@ function startSession(){
   bubble(rf,(P.name?`${P.name}, let's go.`:"Let's go.")+` One thing only: ${S.steps.length?`step 1, "${S.steps[0]}".`:`"${task}".`} I'll check in every ${every<60000?Math.round(every/1000)+" seconds":Math.round(every/60000)+" min"} and you can pause me any time.`,{speak:false});
   sound(`Let's start: ${task}.`);
   clearInterval(timer);timer=setInterval(tick,1000);
+  bdStart();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function tick(){
@@ -1511,6 +1620,7 @@ function tick(){
 }
 
 async function note(kind){
+  if(S.bd&&S.bd.on&&kind==="nudge")return {screen:bd("nudge",bdC()+1),spoken:bd("nudgeS",bdC()+1)};
   const T_=T(),n=S.cur+1,step=stepText();
   const fb={
     nudge:{screen:T_.nudge(n,step),spoken:T_.nudgeS(n,S.task)},
@@ -1586,6 +1696,7 @@ async function userNote(kind){
     ["Short break","warm",()=>startBreak()],
     ["I'll keep going","mint",()=>{}]
   ]});
+  bdReport(kind);
   if(kind==="stuck")attachSimplify(nb.p,nb.b,{ctx:`The student is stuck on a step of their task. Task: "${S.task}". Step: "${stepText()}".`});
 }
 $("#bStuck").onclick=()=>userNote("stuck");
@@ -1595,9 +1706,10 @@ $("#bDone").onclick=()=>{
   if(!S||S.phase==="done") return;presence();ack();
   const n=S.cur+1,last=S.steps.length===0||S.cur>=S.steps.length-1;
   bubble(rf,T().done(n),{cls:"ok"});awardStar("step");
+  if(S.bd&&S.bd.on&&!S.steps.length){S.bd.c++;S.nextAt=S.elapsed+S.every;bdReport("done");return;}
   if(last){finishSession();return;}
   S.cur++;S.nextAt=S.elapsed+S.every;drawSteps();draw();
-  bubble(rf,`Next, small and simple: step ${S.cur+1}, "${stepText()}".`,{speak:false});
+  bubble(rf,`Next, small and simple: step ${S.cur+1}, "${stepText()}".`,{speak:false});bdReport("done");
 };
 $("#bRem").onclick=()=>{if(!S)return;S.remOn=!S.remOn;if(S.remOn){S.nextAt=S.elapsed+S.every;S.unanswered=0;}draw();};
 $("#bPause").onclick=()=>{if(!S)return;S.paused=!S.paused;draw();};
@@ -1607,7 +1719,241 @@ function finishSession(early){
   const t=early?"Session ended. Whatever you did counts. Be kind to yourself.":T().finished;
   bubble(rf,t,{cls:"ok",tag:"Done",acts:[["New session","",()=>{S=null;$("#run").hidden=true;$("#setup").hidden=false;window.scrollTo({top:0});}]]});
   flash("Session finished");sound(t);
+  if(S.bd&&S.bd.on)bdEnd();
 }
+
+
+/* ============================================================
+   SHORT UI TEXT in the three languages (every string changed in the cleanup pass lives here)
+   ============================================================ */
+const UIX={
+ en:{heroSub:"Type it. We'll solve it in small steps.",skyTip:"Every finished step adds a star. Stars stay, and there are no streaks to lose.",
+  exLabel:"Your exercise",aiTip:"Bahrawy can be wrong. Check answers against your course.",focusLead:"Pick one task and a time.",
+  stepsLabel:"Steps (one per line)",more:"More options",tipLabel:"More info",
+  courseHint:"PDF, Word, text or a photo. PowerPoint: export as PDF.",
+  consentLine:"Your files stay on this device. By adding one, you accept the Terms and Privacy.",learn:"Learn more",gotit:"Got it",consentNeed:"Tap \u201cGot it\u201d first. You can still look around.",
+  soundShort:"Sound is off by default and always quiet.",
+  good:"Bahrawy is a study helper, not a teacher. If you feel overwhelmed, talk to a real person: a teacher, a friend or student support.",
+  priv:"Privacy & data",egLabel:"Add a few Egyptian Arabic words",aboutLabel:"How should Bahrawy sound?",
+  figLabel:"Describe diagrams and scans with AI (slower)",
+  pTitle:"Privacy & data",pDate:"Last updated",back:"Back",
+  p1:"On this device",p1t:"Your courses, notes, decks, quiz results, stars, name and settings are saved in your browser's storage. There are no accounts.",
+  p2:"What is sent to the AI, and why",p2t:"Only the text of your question and the relevant parts of your course, and only to answer you.",
+  p3:"Who handles it",p3t:"It passes through our server to third-party AI providers (Google Gemini, OpenRouter, Anthropic) to get an answer. We do not store it or log it. Those providers' free plans may keep or use text under their own terms.",
+  p4:"What we do not do",p4t:"No ads, no selling data, no profile of you, no camera, no tracking, and no training our own models on your files.",
+  p5:"How long",p5t:"Until you delete it or clear this site's data. Your browser limits the space.",
+  p6:"Age",p6t:"13 or older. Under 18: ask a parent or guardian before you upload files.",
+  p7:"Delete everything",p7t:"Removes your courses, notes, stars, settings and chats from this device. It cannot be undone.",del:"Delete all my data",delSure:"Tap again to delete everything",
+  p8:"Contact",p8t:"Questions about your data: ask the Bahrawy team who gave you this link."},
+ fr:{heroSub:"Écris-le. On le résout par petits pas.",skyTip:"Chaque étape terminée ajoute une étoile. Elles restent, sans série à perdre.",
+  exLabel:"Ton exercice",aiTip:"Bahrawy peut se tromper. Vérifie les réponses avec ton cours.",focusLead:"Choisis une tâche et une durée.",
+  stepsLabel:"Étapes (une par ligne)",more:"Plus d'options",tipLabel:"Plus d'infos",
+  courseHint:"PDF, Word, texte ou photo. PowerPoint : exporte en PDF.",
+  consentLine:"Tes fichiers restent sur cet appareil. En en ajoutant un, tu acceptes les Conditions et la Confidentialité.",learn:"En savoir plus",gotit:"Compris",consentNeed:"Touche « Compris » d'abord. Tu peux déjà explorer.",
+  soundShort:"Le son est coupé par défaut et toujours discret.",
+  good:"Bahrawy aide à étudier, il n'est pas un professeur. Si tu te sens dépassé(e), parle à une vraie personne : un prof, un ami ou le soutien aux étudiants.",
+  priv:"Confidentialité et données",egLabel:"Ajouter quelques mots d'arabe égyptien",aboutLabel:"Comment Bahrawy doit-il parler ?",
+  figLabel:"Décrire schémas et scans avec l'IA (plus lent)",
+  pTitle:"Confidentialité et données",pDate:"Dernière mise à jour",back:"Retour",
+  p1:"Sur cet appareil",p1t:"Tes cours, notes, jeux de cartes, résultats de quiz, étoiles, prénom et réglages sont enregistrés dans le stockage de ton navigateur. Il n'y a pas de compte.",
+  p2:"Ce qui est envoyé à l'IA, et pourquoi",p2t:"Uniquement le texte de ta question et les parties utiles de ton cours, et seulement pour te répondre.",
+  p3:"Qui s'en occupe",p3t:"Ces données passent par notre serveur vers des fournisseurs d'IA tiers (Google Gemini, OpenRouter, Anthropic) pour obtenir une réponse. Nous ne les stockons pas et ne les journalisons pas. Les offres gratuites de ces fournisseurs peuvent conserver ou utiliser le texte selon leurs propres conditions.",
+  p4:"Ce que nous ne faisons pas",p4t:"Pas de publicité, pas de vente de données, pas de profil, pas de caméra, pas de suivi, et pas d'entraînement de nos propres modèles sur tes fichiers.",
+  p5:"Combien de temps",p5t:"Jusqu'à ce que tu les supprimes ou que tu effaces les données du site. Ton navigateur limite l'espace.",
+  p6:"Âge",p6t:"13 ans ou plus. Moins de 18 ans : demande à un parent ou tuteur avant d'ajouter des fichiers.",
+  p7:"Tout supprimer",p7t:"Supprime tes cours, notes, étoiles, réglages et conversations de cet appareil. C'est irréversible.",del:"Supprimer toutes mes données",delSure:"Touche encore pour tout supprimer",
+  p8:"Contact",p8t:"Questions sur tes données : demande à l'équipe Bahrawy qui t'a donné ce lien."},
+ ar:{heroSub:"اكتبه. هنحله خطوة خطوة.",skyTip:"كل خطوة بتخلصها بتزوّد نجمة. النجوم بتفضل، ومفيش سلاسل تخسرها.",
+  exLabel:"تمرينك",aiTip:"بحراوي ممكن يغلط. راجع الإجابات على كورسك.",focusLead:"اختار مهمة ومدة.",
+  stepsLabel:"الخطوات (كل خطوة في سطر)",more:"خيارات أكتر",tipLabel:"معلومات أكتر",
+  courseHint:"PDF أو Word أو نص أو صورة. PowerPoint: صدّره PDF.",
+  consentLine:"ملفاتك بتفضل على جهازك. لما تضيف ملف إنت بتوافق على الشروط والخصوصية.",learn:"اعرف أكتر",gotit:"تمام",consentNeed:"دوس «تمام» الأول. تقدر تتفرج لحد ما توافق.",
+  soundShort:"الصوت مقفول افتراضيًا وهادي دايمًا.",
+  good:"بحراوي مساعد مذاكرة، مش مدرس. لو حسيت إنك مضغوط، كلم حد حقيقي: مدرس أو صاحب أو دعم الطلبة.",
+  priv:"الخصوصية والبيانات",egLabel:"ضيف كام كلمة مصري",aboutLabel:"بحراوي يتكلم إزاي؟",
+  figLabel:"وصف الرسومات والصفحات الممسوحة بالذكاء الاصطناعي (أبطأ)",
+  pTitle:"الخصوصية والبيانات",pDate:"آخر تحديث",back:"رجوع",
+  p1:"على جهازك",p1t:"كورساتك وملاحظاتك وكروتك ونتايج الاختبارات والنجوم واسمك وإعداداتك محفوظة في تخزين المتصفح. مفيش حسابات.",
+  p2:"اللي بيتبعت للذكاء الاصطناعي ولييه",p2t:"نص سؤالك والأجزاء المناسبة من كورسك بس، وعشان يرد عليك بس.",
+  p3:"مين بيتعامل معاه",p3t:"بيعدّي على سيرفرنا لمزوّدي ذكاء اصطناعي تانيين (Google Gemini وOpenRouter وAnthropic) عشان ييجي الرد. إحنا مش بنخزّنه ومش بنسجّله. الخطط المجانية عند المزوّدين دول ممكن تحتفظ بالنص أو تستخدمه حسب شروطهم.",
+  p4:"اللي مش بنعمله",p4t:"مفيش إعلانات، ومش بنبيع بيانات، ومفيش ملف عنك، ومفيش كاميرا ولا تتبّع، ومش بنتدرّب على ملفاتك.",
+  p5:"لحد إمتى",p5t:"لحد ما تمسحه أو تمسح بيانات الموقع. المتصفح هو اللي بيحدد المساحة.",
+  p6:"السن",p6t:"13 سنة أو أكتر. لو أقل من 18: اسأل ولي أمرك قبل ما ترفع ملفات.",
+  p7:"امسح كل حاجة",p7t:"بيمسح كورساتك وملاحظاتك ونجومك وإعداداتك ومحادثاتك من الجهاز ده. مفيش رجوع فيه.",del:"امسح كل بياناتي",delSure:"دوس تاني عشان تمسح كل حاجة",
+  p8:"للتواصل",p8t:"أي سؤال عن بياناتك: اسأل فريق بحراوي اللي إدّاك اللينك."}
+};
+const uiLang=()=>P.lang==="ar"||P.lang==="fr"?P.lang:"en";
+const ui=k=>(UIX[uiLang()]||UIX.en)[k]||UIX.en[k];
+function applyUI(){
+  document.querySelectorAll("[data-ui]").forEach(e=>{e.textContent=ui(e.dataset.ui);});
+  document.querySelectorAll("[data-ui-aria]").forEach(e=>e.setAttribute("aria-label",ui(e.dataset.uiAria)));
+  const fig=$("#cFigL");if(fig&&typeof C!=="undefined")fig.textContent=ui("figLabel");
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest(".tip");if(!b)return;
+  const box=document.getElementById(b.getAttribute("aria-controls"));if(!box)return;
+  const open=box.hidden;box.hidden=!open;b.setAttribute("aria-expanded",String(open));
+});
+
+/* ============================================================
+   BODY DOUBLING ("Work alongside me") for the Focus session
+   The app asks the AI for ONE step at a time, never the whole solution, never ahead of the student,
+   and rejects any step that states the final result.
+   ============================================================ */
+const BDX={
+ en:{toggle:"Work alongside me",toggleHint:"I do my own version of the exercise, one step at a time.",panel:"Working alongside you",show:"Show my steps",speak:"Read my steps aloud",
+  off:"Turn off alongside",hint:"Hint",say:"Tell me how it's going",send:"Send",thinking:"Thinking…",
+  confirm:(t,m)=>`Exercise: ${t}. Time: ${m} min. Let's work on this together. I'll show my steps, and you do yours. I'm an AI: I only know what you tell me.`,
+  nudge:n=>`You're on step ${n}. I'm still on step ${n} too.`,nudgeS:n=>`You're on step ${n}. I'm on it too.`,
+  offline:"I can't show my steps right now. The timer and reminders keep going.",
+  slow:n=>`I'm staying on step ${n} and going slower.`,noted:n=>`Noted. I'm on step ${n}.`,
+  refuse:"I won't give the full answer. Here is the next hint instead.",hintBtn:"Next hint",
+  fbStep:"I'm checking my last line before the next move.",stopped:"I've stopped here, before the result. The rest is yours.",
+  turnedOff:"Working alongside is off. Your timer keeps going.",
+  summary:n=>n>0?`You worked through ${n} step${n===1?"":"s"} today.`:"You made a start today.",
+  checkQ:n=>`What was the purpose of step ${Math.max(1,n)}?`,brk:"Short break",next:"Next task",brkMsg:"Take a few minutes away from the screen. I'll be here.",
+  state:{work:"Working",wait:"Waiting for you",stop:"Stopped before the result",off:"Offline"}},
+ fr:{toggle:"Travaille à côté de moi",toggleHint:"Je fais ma propre version de l'exercice, étape par étape.",panel:"Je travaille à côté de toi",show:"Montrer mes étapes",speak:"Lire mes étapes à voix haute",
+  off:"Désactiver",hint:"Indice",say:"Dis-moi où tu en es",send:"Envoyer",thinking:"Je réfléchis…",
+  confirm:(t,m)=>`Exercice : ${t}. Durée : ${m} min. On travaille ensemble : je montre mes étapes, et tu fais les tiennes. Je suis une IA : je sais seulement ce que tu me dis.`,
+  nudge:n=>`Tu es à l'étape ${n}. Moi aussi, je suis encore à l'étape ${n}.`,nudgeS:n=>`Tu es à l'étape ${n}. Moi aussi.`,
+  offline:"Je ne peux pas montrer mes étapes pour l'instant. Le minuteur et les rappels continuent.",
+  slow:n=>`Je reste à l'étape ${n} et j'avance plus lentement.`,noted:n=>`Noté. Je suis à l'étape ${n}.`,
+  refuse:"Je ne donne pas la réponse complète. Voici plutôt l'indice suivant.",hintBtn:"Indice suivant",
+  fbStep:"Je vérifie ma dernière ligne avant le prochain pas.",stopped:"Je m'arrête ici, avant le résultat. La suite est à toi.",
+  turnedOff:"Le travail côte à côte est désactivé. Ton minuteur continue.",
+  summary:n=>n>0?`Tu as avancé de ${n} étape${n===1?"":"s"} aujourd'hui.`:"Tu as commencé aujourd'hui.",
+  checkQ:n=>`À quoi servait l'étape ${Math.max(1,n)} ?`,brk:"Courte pause",next:"Tâche suivante",brkMsg:"Éloigne-toi de l'écran quelques minutes. Je serai là.",
+  state:{work:"Au travail",wait:"J'attends",stop:"Arrêtée avant le résultat",off:"Hors ligne"}},
+ ar:{toggle:"اشتغل جنبي",toggleHint:"هحل نسختي من التمرين خطوة خطوة.",panel:"بشتغل جنبك",show:"اعرض خطواتي",speak:"اقرأ خطواتي بصوت عالي",
+  off:"إيقاف الشغل جنبك",hint:"تلميح",say:"قولي وصلت لفين",send:"إرسال",thinking:"بفكر…",
+  confirm:(t,m)=>`التمرين: ${t}. المدة: ${m} دقيقة. هنشتغل مع بعض: أنا هعرض خطواتي وإنت تعمل خطواتك. أنا ذكاء اصطناعي: بعرف بس اللي بتقوله لي.`,
+  nudge:n=>`إنت في الخطوة ${n}. وأنا لسه في الخطوة ${n} كمان.`,nudgeS:n=>`إنت في الخطوة ${n}. وأنا كمان.`,
+  offline:"مش قادر أعرض خطواتي دلوقتي. المؤقت والتذكيرات شغالين.",
+  slow:n=>`هفضل في الخطوة ${n} وأمشي أبطأ.`,noted:n=>`تمام. أنا في الخطوة ${n}.`,
+  refuse:"مش هديك الإجابة كاملة. دي أحسن التلميحة اللي بعدها.",hintBtn:"التلميح الجاي",
+  fbStep:"براجع آخر سطر عندي قبل الخطوة الجاية.",stopped:"وقفت هنا قبل النتيجة. الباقي عليك.",
+  turnedOff:"الشغل جنبك اتقفل. المؤقت لسه شغال.",
+  summary:n=>n>0?`النهارده خلصت ${n} خطوة.`:"النهارده بدأت.",
+  checkQ:n=>`إيه كان الهدف من الخطوة ${Math.max(1,n)}؟`,brk:"استراحة قصيرة",next:"المهمة الجاية",brkMsg:"ابعد عن الشاشة كام دقيقة. أنا هنا.",
+  state:{work:"بشتغل",wait:"مستنيك",stop:"وقفت قبل النتيجة",off:"أوفلاين"}}
+};
+const bdLang=()=>P.lang!=="auto"?P.lang:langLock([S?S.task:$("#task").value],S?S.task:$("#task").value);
+const bd=(k,...a)=>{const v=(BDX[bdLang()]||BDX.en)[k];return typeof v==="function"?v(...a):v;};
+function applyBd(){document.querySelectorAll("[data-bd]").forEach(e=>{const t=bd(e.dataset.bd);if(typeof t==="string")e.textContent=t;});const i=$("#bdSay");if(i)i.placeholder=bd("say");}
+const savePersonaRaw=()=>LS.set("bahrawy.persona",P);
+/* ---- the safety check: a step must never state the final result ---- */
+function bdLeak(step){
+  if(!S)return false;const t=S.task;
+  const c=mathCheck(t,step);
+  if(c&&c.final&&c.final.pass)return true;
+  if(c&&c.root!==null&&c.root!==undefined){
+    const r=fmtN(c.root).replace(/\./g,"\\.");
+    if(new RegExp("(=|\\bis\\b|\\bequals\\b|\\best\\b|يساوي|هو)\\s*"+r+"(?![\\d.])","i").test(step))return true;
+  }
+  return /(final answer|the answer is|answer:|the result is|(therefore|thus|hence|so)\s+[a-z]\s*=|la réponse (est|finale)|réponse finale|le résultat (est|final)|donc\s+[a-z]\s*=|الإجابة|الاجابة|النتيجة (هي|النهائية)|الناتج (هو|النهائي))/i.test(step);
+}
+const bdC=()=>S.steps.length?S.cur:S.bd.c;
+function bdSys(){
+  return `You are Bahrawy, an AI study partner doing BODY DOUBLING: you work on your own version of the student's exercise at the same time as the student, and show your progress in short numbered steps. You do not do the student's work.
+Rules: never reveal the final answer or any final value, even in your own steps; stop before the result. Use neutral first person ("I'm setting up the equation"), never "you should". Never comment on the student's attention, posture or screen. You are an AI, not a person: never imply you are in a room with them or can see or hear them. You only know what the student tells you. Do not give medical advice. One short sentence per step, at most 20 words, no markdown.`;
+}
+function bdPrompt(reason,strict){
+  const B=S.bd,c=bdC(),n=B.steps.length+1,lg=langLock([B.say,S.task],S.task);
+  const rep={start:"The session just started.",done:`The student reported that step ${c} is done.`,progress:"The student says they are in progress.",stuck:"The student reported they are stuck: make your next step smaller and gentler.",distracted:"The student reported they got distracted: make your next step small and easy to re-enter.",say:`The student wrote: """${(B.say||"").slice(0,200)}"""`}[reason]||"";
+  return `BODY DOUBLING STEP
+EXERCISE: """${S.task}"""
+STUDENT: has completed ${c} step${c===1?"":"s"} of their own work and is now on step ${c+1}. ${rep}
+MY STEPS SO FAR:
+${B.steps.length?B.steps.map((s,i)=>`${i+1}. ${s}`).join("\n"):"(none yet)"}
+THIS CALL: write ONLY my step ${n}, nothing else. One short sentence, at most 20 words, first person, neutral. Do not state the final result or any final value; stop before the result. If this step brings the work right up to the point where only the last computation remains, end it with [STOP].${strict?"\nYour previous draft stated the final result. Rewrite it so it stops before the result.":""}
+${lockLine(lg)}`;
+}
+async function bdAsk(reason,strict){
+  const raw=await ask(bdPrompt(reason,strict),{tier:"quick",ms:12000,sys:bdSys(),maxTokens:120});
+  let t=tidy(raw).replace(/^\s*(step\s*\d+\s*[:.\-]|\d+[.)]\s*)/i,"").replace(/^["“]|["”]$/g,"").trim();
+  const stop=/\[STOP\]/i.test(t);t=t.replace(/\[STOP\]/ig,"").trim();
+  t=replySentences(t).slice(0,2).join(" ");
+  if(!t)throw {code:"empty"};
+  if(wrongLang(t,langLock([S.bd.say,S.task],S.task)))return {text:bd("fbStep"),stop:false,fb:true};
+  return {text:t,stop};
+}
+async function bdAdvance(reason){
+  const sess=S,B=S&&S.bd;if(!B||!B.on||B.busy||B.stopped)return;
+  if(B.steps.length>bdC())return;            // never ahead of the student
+  if(B.steps.length>=8){B.stopped=true;drawBd();return;}
+  B.busy=true;drawBd();let step=null;
+  try{
+    step=await bdAsk(reason,false);
+    if(step&&!step.fb&&bdLeak(step.text)){step=await bdAsk(reason,true);if(step&&!step.fb&&bdLeak(step.text))step={text:bd("fbStep"),stop:false,fb:true};}
+    B.offline=false;
+  }catch(e){B.offline=true;step=null;}
+  B.busy=false;
+  if(S!==sess||!B.on)return;                  // ended or turned off while waiting
+  if(step){B.steps.push(step.text);if(step.stop)B.stopped=true;bdSpeakStep(step.text);}
+  drawBd();
+}
+function bdSpeakStep(text){if(S&&S.bd&&S.bd.on&&P.bdSpeak)speakNow(text);}
+function drawBd(){
+  const p=$("#bdPanel");if(!S||!S.bd||!S.bd.on){p.hidden=true;$("#bdOff").hidden=true;$("#bHint").hidden=true;return;}
+  const B=S.bd;p.hidden=false;$("#bdOff").hidden=false;$("#bHint").hidden=false;
+  $("#bdShow").checked=P.bdShow!==false;$("#bdSpeakSw").checked=!!P.bdSpeak;
+  const list=$("#bdList");list.replaceChildren();list.hidden=P.bdShow===false;
+  B.steps.forEach((s,i)=>list.append(h("li",{class:i===B.steps.length-1&&!B.stopped?"cur":""},h("span",{class:"n",text:i+1}),h("span",{dir:"auto",text:s}))));
+  if(B.busy)list.append(h("li",{class:"wait"},h("span",{class:"n",text:B.steps.length+1}),h("span",{class:"dots"},h("span"),h("span"),h("span")),h("span",{class:"sr-only",text:bd("thinking")})));
+  const st=B.offline?"off":B.stopped?"stop":B.steps.length>bdC()-0&&!B.busy?"wait":"work";
+  const s=$("#bdState");s.textContent=bd("state")[st];s.className="status"+(st==="off"?" pause":st==="stop"?" wait":"");
+  $("#bdNote").textContent=B.offline?bd("offline"):B.stopped?bd("stopped"):"";
+  $("#bdNote").hidden=!($("#bdNote").textContent);
+}
+function bdStart(){
+  S.bd={on:!!P.bd,steps:[],c:0,busy:false,stopped:false,offline:false,say:""};
+  if(!S.bd.on){drawBd();return;}
+  bubble(rf,bd("confirm",S.task,Math.round(S.dur/60000)),{speak:false,tag:bd("panel")});
+  drawBd();bdAdvance("start");
+}
+function bdOff(){if(!S||!S.bd||!S.bd.on)return;S.bd.on=false;drawBd();bubble(rf,bd("turnedOff"),{speak:false});}
+function bdReport(kind){   // quick buttons: done / progress / stuck / distracted
+  if(!S||!S.bd||!S.bd.on)return;
+  if(kind==="stuck"||kind==="distracted"){S.bd.say="";bubble(rf,bd("slow",S.bd.steps.length||1),{speak:false});}
+  if(kind==="done"){/* c was advanced by the caller */}
+  bdAdvance(kind);
+}
+const BD_FULL=/\b(full answer|final answer|the answer|the solution|just tell me|give me the answer|solve it for me)\b|réponse|solution complète|donne[- ]moi (la|le)|الإجابة|الاجابة|الحل (كامل|الكامل)?|قولي الحل|جاوبلي|حلهالي/i;
+const BD_HINT=/^\s*(hint|a hint|help|indice|un indice|aide|تلميح|مساعدة)\s*[.!?؟]*\s*$/i;
+function bdSayText(text){
+  if(!S||S.phase==="done")return;presence();ack();
+  mine(rf,text);
+  if(BD_FULL.test(text)){bubble(rf,bd("refuse"),{speak:false,acts:[[bd("hintBtn"),"coral",()=>hintFromSession()]]});return;}
+  if(BD_HINT.test(text)){hintFromSession();return;}
+  if(/\b(stuck|lost|confused)\b|bloqué|perdu|عالق|مش فاهم|تعبت/i.test(text)){$("#bStuck").click();return;}
+  if(/distract|distrait|dispers|اتشتت|شردت/i.test(text)){$("#bDist").click();return;}
+  if(/\b(done|finished|completed)\b|terminé|fini|خلصت|انتهيت/i.test(text)){$("#bDone").click();return;}
+  S.bd.say=text;bubble(rf,bd("noted",bdC()+1),{speak:false});bdAdvance("say");
+}
+/* ---- end of session: summary, one check question, break or next task ---- */
+async function bdEnd(){
+  const sess=S,B=S.bd;if(!B||!B.on)return;
+  const n=Math.min(B.steps.length,Math.max(bdC(),0));
+  const sum=bd("summary",bdC());
+  let q=bd("checkQ",bdC());
+  const lg=langLock([S.task],S.task);
+  try{
+    const raw=await ask(`BODY DOUBLING CHECK\nEXERCISE: """${S.task}"""\nSTEPS THE STUDENT WORKED THROUGH: ${bdC()}\nMY STEPS: ${B.steps.join(" | ")||"(none)"}\nTHIS CALL: ask ONE short question (max 15 words) about the LAST step to check understanding, for example "What was the purpose of step 2?". Do not give any answer.\n${lockLine(lg)}`,{tier:"quick",ms:9000,sys:bdSys(),maxTokens:60});
+    const t=replySentences(tidy(raw))[0];if(t&&!wrongLang(t,lg)&&!bdLeak(t))q=t;
+  }catch(e){}
+  if(S!==sess)return;
+  bubble(rf,sum+"\n"+q,{speak:false,tag:bd("panel"),acts:[[bd("brk"),"warm",()=>bubble(rf,bd("brkMsg"),{speak:false})],[bd("next"),"soft",()=>{S=null;$("#run").hidden=true;$("#setup").hidden=false;window.scrollTo({top:0});}]]});
+}
+$("#bdOff").onclick=bdOff;
+$("#bHint").onclick=()=>{if(!S)return;presence();ack();hintFromSession();};
+$("#bdSend").onclick=()=>{const i=$("#bdSay"),t=i.value.trim();if(!t)return;i.value="";bdSayText(t);};
+$("#bdSay").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();$("#bdSend").click();}});
+$("#bdShow").onchange=e=>{P.bdShow=e.target.checked;savePersonaRaw();drawBd();};
+$("#bdSpeakSw").onchange=e=>{P.bdSpeak=e.target.checked;savePersonaRaw();if(P.bdSpeak&&S&&S.bd&&S.bd.steps.length)speakNow(S.bd.steps[S.bd.steps.length-1]);};
+$("#bdOn").checked=!!P.bd;
+$("#bdOn").onchange=e=>{P.bd=e.target.checked;savePersonaRaw();};
+applyBd();
 
 $("#startSess").onclick=startSession;
 $("#splitBtn").onclick=async(e)=>{
@@ -2056,6 +2402,7 @@ function normFile(f){
 let pt=null;
 function persist(){clearTimeout(pt);pt=setTimeout(flush,350);}
 async function flush(){
+  if(window.__wiping)return;
   clearTimeout(pt);pt=null;
   NAMES[C.id]=C.name||NAMES[C.id]||"Course";if(!IDS.includes(C.id))IDS.push(C.id);
   const a=await DB.set("course:"+C.id,C),b=await DB.set("index",{cur:C.id,ids:IDS,names:NAMES});
@@ -2068,7 +2415,7 @@ async function refreshStorage(){
   const el=$("#storeInfo");if(!el)return;const lg=ulang("");
   let t=xs("storeNA",lg);
   try{const e=await navigator.storage.estimate();if(e&&e.quota)t=xs("store",lg,mbOf(e.usage||0),mbOf(e.quota));}catch(err){}
-  el.textContent=xs("libCount",lg,C.files.length,MAX_FILES)+". "+t;el.dir="auto";
+  el.textContent=xs("libCount",lg,C.files.length,MAX_FILES);el.dir="auto";
 }
 function afterCourseLoad(){
   if(window.__stuckReady){setTimeout(()=>{renderSS();renderFocusChip();},0);}
@@ -2095,7 +2442,7 @@ let delArm=null;
 function renderCourseBar(){
   const sel=$("#cSel");if(!sel)return;
   sel.replaceChildren(...IDS.map(id=>h("option",{value:id,text:(id===C.id?C.name:NAMES[id])||"Course"})));sel.value=C.id;
-  const lg=ulang(C.name);$("#cNew").textContent=xs("newCourse",lg);if(!delArm)$("#cDel").textContent=xs("delCourse",lg);$("#cFigL").textContent=xs("figLabel",lg);
+  const lg=ulang(C.name);$("#cNew").textContent=xs("newCourse",lg);if(!delArm)$("#cDel").textContent=xs("delCourse",lg);$("#cFigL").textContent=ui("figLabel");
 }
 async function switchCourse(id){
   await flush();const c=await DB.get("course:"+id);if(!c)return;
@@ -3169,7 +3516,7 @@ function nowSuggestion(){
 function renderHome(){
   const hr=new Date().getHours(),gr=hr<5?"Late night":hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
   const g=$("#greet");g.textContent="";g.append(gr+(P.name?", ":"."));if(P.name){const e=document.createElement("em");e.textContent=P.name+".";g.append(e);}
-  const n=nowSuggestion(),c=$("#nowCard");c.innerHTML="";
+  const n=nowSuggestion(),c=$("#nowCard");c.innerHTML="";c.hidden=n.k==="Welcome";
   c.append(h("div",{class:"kicker",text:n.k}),h("h2",{text:n.t,dir:"auto"}),h("p",{text:n.p,dir:"auto"}),h("div",{class:"btns"},h("button",{class:"btn",text:n.b,onclick:n.go})));
   drawSky();renderHomeExtras();
 }
@@ -3228,16 +3575,33 @@ const POL={
  ]}
 };
 let PREVTAB="home";
+const privData=()=>({t:ui("pTitle"),b:["p1","p2","p3","p4","p5","p6"].map(k=>[ui(k),[ui(k+"t")]])});
+let wipeArm=null;
+async function wipeAll(){
+  const b=$("#wipeBtn");
+  if(!wipeArm){b.textContent=ui("delSure");wipeArm=setTimeout(()=>{wipeArm=null;if($("#wipeBtn"))$("#wipeBtn").textContent=ui("del");},4000);return;}
+  clearTimeout(wipeArm);window.__wiping=true;
+  try{Object.keys(localStorage).filter(k=>k.startsWith("bahrawy")).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{await new Promise(r=>{const q=indexedDB.deleteDatabase("bahrawy");q.onsuccess=q.onerror=q.onblocked=()=>r();setTimeout(r,1500);});}catch(e){}
+  location.reload();
+}
 function showPolicies(which){
   const cur=["home","ladder","focus","course","me"].find(k=>!$("#tab-"+k).hidden);if(cur)PREVTAB=cur;
   ["home","ladder","focus","course","me"].forEach(k=>{$("#tab-"+k).hidden=true;$("#n-"+k).setAttribute("aria-selected","false");});
   $("#chatBar").hidden=true;
   const p=$("#tab-policies");p.hidden=false;p.replaceChildren();
-  const tabs=h("div",{class:"btns",style:"margin-top:0"},...Object.entries(POL).map(([k,v])=>h("button",{class:"btn "+(k===which?"":"soft"),"aria-pressed":String(k===which),"data-pol":k,style:"min-height:44px",text:v.t,onclick:()=>showPolicies(k)})));
-  const d=POL[which]||POL.privacy;
-  p.append(h("div",{class:"card"},h("h2",{text:d.t}),h("p",{class:"tiny",text:"Last updated: "+POL_DATE}),tabs),
-    h("div",{class:"card",id:"polBody"},...d.b.flatMap(([hd,ps])=>[h("h3",{style:"font-size:18px;margin:14px 0 4px",text:hd}),...ps.map(t=>h("p",{style:"margin:0 0 8px",text:t}))])),
-    h("div",{class:"btns"},h("button",{class:"btn ghost",id:"polBack",style:"min-height:44px",text:"Back",onclick:()=>{$("#tab-policies").hidden=true;showTab(PREVTAB);}})));
+  const label=k=>k==="privacy"?ui("pTitle"):POL[k].t;
+  const tabs=h("div",{class:"btns",style:"margin-top:0"},...Object.keys(POL).map(k=>h("button",{class:"btn "+(k===which?"":"soft"),"aria-pressed":String(k===which),"data-pol":k,style:"min-height:44px",text:label(k),onclick:()=>showPolicies(k)})));
+  const priv=which==="privacy"||!POL[which];
+  const d=priv?privData():POL[which];
+  const body=h("div",{class:"card",id:"polBody"},...d.b.flatMap(([hd,ps])=>[h("h3",{style:"font-size:18px;margin:14px 0 4px",text:hd}),...ps.map(t=>h("p",{style:"margin:0 0 8px",text:t}))]));
+  p.append(h("div",{class:"card"},h("h2",{text:d.t}),h("p",{class:"tiny",text:ui("pDate")+": 2026-11-28"}),tabs),body);
+  if(priv){
+    body.append(h("h3",{style:"font-size:18px;margin:14px 0 4px",text:ui("p7")}),h("p",{style:"margin:0 0 8px",text:ui("p7t")}),
+      h("div",{class:"btns",style:"margin:0 0 8px"},h("button",{class:"btn coral",id:"wipeBtn",text:ui("del"),onclick:wipeAll})),
+      h("h3",{style:"font-size:18px;margin:14px 0 4px",text:ui("p8")}),h("p",{style:"margin:0 0 8px",text:CONTACT_EMAIL?CONTACT_EMAIL:ui("p8t")}));
+  }
+  p.append(h("div",{class:"btns"},h("button",{class:"btn ghost",id:"polBack",style:"min-height:44px",text:ui("back"),onclick:()=>{$("#tab-policies").hidden=true;showTab(PREVTAB);}})));
   window.scrollTo({top:0});
 }
 /* the footer line, on every screen */
@@ -3254,23 +3618,23 @@ const CONSENT_KEY="bahrawy.consent";
 const hasConsent=()=>!!LS.get(CONSENT_KEY,null);
 function renderConsent(){
   const c=LS.get(CONSENT_KEY,null),box=$("#consentBox");box.replaceChildren();
-  if(c){box.append(h("p",{class:"tiny",style:"margin:0 0 8px",text:"✓ You accepted the Terms and Privacy policy on "+new Date(c.t).toLocaleDateString()+". "}));return;}
-  const cb=h("input",{type:"checkbox",id:"consentCb"});
-  cb.onchange=()=>{if(cb.checked){LS.set(CONSENT_KEY,{t:Date.now(),v:1});renderConsent();}};
-  box.append(h("div",{class:"switch",style:"align-items:flex-start;margin:0 0 8px"},cb,
-    h("label",{for:"consentCb",style:"margin:0"},"I have the right to upload this file and I accept the ",h("button",{class:"linkbtn","data-pol":"terms",text:"Terms",onclick:e=>{e.preventDefault();showPolicies("terms");}})," and ",h("button",{class:"linkbtn","data-pol":"privacy",text:"Privacy policy",onclick:e=>{e.preventDefault();showPolicies("privacy");}}),". I am 13 or older (under 18: a parent or guardian agrees).")));
+  if(c)return;
+  box.append(h("div",{class:"consentline"},h("span",{class:"tiny",text:ui("consentLine")+" "}),
+    h("button",{class:"linkbtn",type:"button","data-pol":"privacy",text:ui("learn"),onclick:()=>showPolicies("privacy")}),
+    h("button",{class:"btn soft",id:"consentOk",type:"button",text:ui("gotit"),onclick:()=>{LS.set(CONSENT_KEY,{t:Date.now(),v:1});renderConsent();}})));
 }
 function needConsent(e){
   if(hasConsent())return true;
   if(e)e.preventDefault();
-  const cb=$("#consentCb");if(cb){cb.focus();cb.scrollIntoView({behavior:"smooth",block:"center"});}
-  cstat("Please tick the box about the Terms and Privacy policy first. You can still look around without it.");
+  const ok=$("#consentOk");if(ok){ok.focus();ok.scrollIntoView({behavior:"smooth",block:"center"});}
+  cstat(ui("consentNeed"));
   return false;
 }
 $("#cFile").addEventListener("click",needConsent);
-renderConsent();addFooters();
+renderConsent();applyUI();$("#infoBtn").onclick=()=>showPolicies("privacy");
 
-(()=>{const f=()=>{const n=document.querySelector("nav");if(n)document.documentElement.style.setProperty("--navh",n.offsetHeight+"px");};f();addEventListener("resize",f);setTimeout(f,300);})();
+(()=>{const vv=window.visualViewport;const kb=()=>{if(!vv)return;const open=vv.height<innerHeight*0.75&&innerWidth<768&&/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");document.documentElement.classList.toggle("kb",open);};if(vv){vv.addEventListener("resize",kb);addEventListener("focusin",kb);addEventListener("focusout",()=>setTimeout(kb,50));}
+const f=()=>{const n=document.querySelector("nav");if(n)document.documentElement.style.setProperty("--navh",n.offsetHeight+"px");};f();addEventListener("resize",f);setTimeout(f,300);})();
 renderPersonaForm();
 setSound(false);
 renderHome();
