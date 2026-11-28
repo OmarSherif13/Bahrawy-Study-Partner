@@ -193,3 +193,10 @@ Every tutor reply is checked in code before it is shown:
 - **Length cap.** `maxTokens: 150` is sent to the server (`api/ai.js` accepts 40–2048; Gemini gets +512 because thinking models count reasoning against the limit). Prompt line: "One idea per reply, maximum 3 sentences." Replies over 3 sentences are trimmed to 3.
 - The tutor system prompt has the new "Before replying, check…" line.
 Focus (Stuck / tiny-move / reminder notes) uses the same guards; when a Focus note repeats, the existing offline line is shown instead.
+
+## Round 4 update: StudyBuddy-style restyle (visual only)
+- All colours, radii and fonts are CSS variables at `:root` and `[data-theme="dark"]` in `index.html`. Light is the default; dark follows the phone setting until the Dark/Light button is used (the choice is then remembered).
+- Fonts: Plus Jakarta Sans (Latin) and Cairo (Arabic), one Google Fonts link with a system fallback. Arabic switches the page to RTL.
+- New home: greeting row, "Stuck on homework?" hero (opens Stuck), 2×2 Study tools, "Continue studying" cards (only when a course exists). The star pill appears only once there is at least one star.
+- Floating tab bar with Stuck as the raised centre button. Chat has a top bar (back, "AI Tutor", "New question"), navy student bubbles, outlined tutor bubbles, pill input with a round send button.
+- No behaviour, AI call, test id or text changed (except the new labels on the home screen).

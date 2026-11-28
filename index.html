@@ -109,21 +109,35 @@
 <title>Bahrawy — AI Study Partner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;
-  --bg:#0C0F14;--bg2:#11151C;--card:#161B23;--card2:#1C222C;--ink:#EDF0F5;--muted:#9AA4B4;--line:#262D39;
-  --indigo:#FFC65C;--indigo-d:#FFD684;--indigo-l:rgba(255,198,92,.11);--on:#1A1204;
-  --coral:#FF9484;--coral-l:rgba(255,148,132,.12);--mint:#72D6AB;--mint-l:rgba(114,214,171,.12);
-  --mustard:#8EB9FF;--mustard-l:rgba(142,185,255,.12);--glow:rgba(255,198,92,.55);--halo:rgba(255,198,92,.07);
-  --r:14px;--safe:env(safe-area-inset-bottom,0px);--serif:"Instrument Serif",Georgia,serif;
+:root{color-scheme:light;
+  /* ---- design tokens: light (default) ---- */
+  --font:"Plus Jakarta Sans","Cairo","Tajawal",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --math:"Instrument Serif",Georgia,"Times New Roman",serif;--serif:var(--font);
+  --app-end:#fff;--page:linear-gradient(135deg,#E6F8F3 0%,#E4DDFB 55%,#FBE0EA 100%);--app:linear-gradient(180deg,#E6F8F3 0,#fff 560px);
+  --bg:#E6F8F3;--bg2:#F2FBF8;--card:#fff;--card2:#E9F8F5;--ink:#1C1B3A;--muted:#5B5F7A;--line:#CDE8E1;--outline:rgba(28,27,58,.85);
+  --indigo:#1C1B3A;--indigo-d:#33325C;--indigo-l:#D3F1EA;--on:#fff;
+  --accent:#2BB8A3;--accent-t:#0B7A69;
+  --coral:#B4234B;--coral-l:#FBE0EA;--mint:#0B7A69;--mint-l:#D3F1EA;--mustard:#6B4E00;--mustard-l:#FFF1B5;--lav:#E4DDFB;
+  --flame:#B93C0B;--flame-l:#FFE3D6;--flame-f:#FF7A45;
+  --tutor:#fff;--mine:#1C1B3A;--hero:#D3F1EA;--hero-muted:#3F4262;--timer:#1C1B3A;
+  --glow:rgba(43,184,163,.35);--halo:transparent;--shade:rgba(28,27,58,.28);
+  --r:16px;--r-card:22px;--r-tile:16px;--r-pill:999px;--tap:44px;--safe:env(safe-area-inset-bottom,0px);
 }
-[data-theme="light"]{color-scheme:light;
-  --bg:#F5F2EB;--bg2:#EEEAE0;--card:#FFFEFB;--card2:#F7F3EA;--ink:#17140F;--muted:#645D52;--line:#E1DACB;
-  --indigo:#A15F00;--indigo-d:#7A4700;--indigo-l:rgba(161,95,0,.09);--on:#fff;
-  --coral:#B23A2B;--coral-l:rgba(178,58,43,.09);--mint:#177A57;--mint-l:rgba(23,122,87,.10);
-  --mustard:#2D5FB3;--mustard-l:rgba(45,95,179,.09);--glow:rgba(214,140,20,.38);--halo:rgba(214,140,20,.10);
+[data-theme="dark"]{color-scheme:dark;
+  --page:#0A0A12;--app:#12121C;--app-end:#12121C;
+  --bg:#12121C;--bg2:#181826;--card:#1C1C2B;--card2:#232336;--ink:#F2F2F7;--muted:#A9ABC4;--line:#2E2E44;--outline:rgba(242,242,247,.24);
+  --indigo:#3B3A8F;--indigo-d:#4B4AA8;--indigo-l:rgba(95,224,200,.14);--on:#fff;
+  --accent:#5FE0C8;--accent-t:#5FE0C8;
+  --coral:#FF9DBA;--coral-l:rgba(255,157,186,.14);--mint:#5FE0C8;--mint-l:rgba(95,224,200,.14);--mustard:#FFD866;--mustard-l:rgba(255,216,102,.13);--lav:#2B2850;
+  --flame:#FF9A6E;--flame-l:rgba(255,122,69,.16);--flame-f:#FF7A45;
+  --tutor:#0F4A3F;--mine:#3B3A8F;--hero:#0F4A3F;--hero-muted:#C9DDD7;--timer:#25254A;
+  --glow:rgba(95,224,200,.3);--shade:rgba(0,0,0,.5);
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;
+  --page:#0A0A12;--app:#12121C;--app-end:#12121C;--bg:#12121C;--bg2:#181826;--card:#1C1C2B;--card2:#232336;--ink:#F2F2F7;--muted:#A9ABC4;--line:#2E2E44;--outline:rgba(242,242,247,.24);
+  --indigo:#3B3A8F;--indigo-d:#4B4AA8;--indigo-l:rgba(95,224,200,.14);--accent:#5FE0C8;--accent-t:#5FE0C8;--coral:#FF9DBA;--coral-l:rgba(255,157,186,.14);--mint:#5FE0C8;--mint-l:rgba(95,224,200,.14);--mustard:#FFD866;--mustard-l:rgba(255,216,102,.13);--lav:#2B2850;--flame:#FF9A6E;--flame-l:rgba(255,122,69,.16);--tutor:#0F4A3F;--mine:#3B3A8F;--hero:#0F4A3F;--hero-muted:#C9DDD7;--timer:#25254A;--glow:rgba(95,224,200,.3);--shade:rgba(0,0,0,.5);}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:radial-gradient(900px 420px at 50% -160px,var(--halo),transparent),var(--bg);color:var(--ink);
@@ -309,6 +323,193 @@ textarea{min-height:92px;resize:vertical}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .chip[hidden],button[hidden]{display:none!important}
+/* ================================================================
+   STUDY-BUDDY RESTYLE (visual only): tokens live in :root above
+   ================================================================ */
+html{background:var(--page);background-attachment:fixed;min-height:100%}
+body{font-family:var(--font);font-size:15px;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--app);color:var(--ink);padding-bottom:calc(128px + var(--safe))}
+@media (min-width:520px){body{border-inline:1.5px solid var(--line);box-shadow:0 30px 80px -30px var(--shade)}}
+h1,h2{font-family:var(--font);font-weight:800;letter-spacing:-.025em;line-height:1.12}
+h3,h4{font-family:var(--font);font-weight:700;letter-spacing:-.015em}
+.wrap{max-width:none;padding-inline:16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:12px}
+.tiny,.note{color:var(--muted)}
+
+/* header */
+header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.brand h1{font-size:24px;font-weight:800;display:flex;align-items:center;gap:2px}
+.brand h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-start:3px;margin-top:8px}
+.brand small{display:none}
+.logo{border-radius:50%}
+.chip{border:1.5px solid var(--outline);border-radius:var(--r-pill);background:var(--card);min-height:var(--tap);padding:6px 14px;font-weight:700;font-size:13.5px;transition:transform .15s ease,background .15s ease}
+.chip:active{transform:scale(.97)}
+.chip[aria-pressed="true"]{background:var(--indigo-l);color:var(--ink);border-color:var(--outline)}
+.badge{padding:0 0 8px}.badge b{color:var(--accent-t)}
+
+/* buttons: pills with an icon on the left */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--indigo);border-radius:var(--r-pill);padding:12px 22px;min-height:var(--tap);font-weight:700;background:var(--indigo);color:var(--on);transition:transform .15s ease,filter .15s ease}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(.97)}
+.btn.soft{background:var(--indigo-l);color:var(--ink);border-color:var(--outline)}
+.btn.warm{background:var(--mustard-l);color:var(--ink);border-color:var(--outline)}
+.btn.coral{background:var(--coral-l);color:var(--ink);border-color:var(--outline)}
+.btn.mint{background:var(--mint-l);color:var(--ink);border-color:var(--outline)}
+.btn.ghost{background:transparent;border-color:var(--outline);color:var(--ink)}
+.btn[disabled]{opacity:.45}
+
+/* cards + inputs */
+.card{background:var(--card);border:1.5px solid var(--outline);border-radius:var(--r-card);box-shadow:none;padding:18px}
+.card h2{font-size:26px}
+.panel{padding:12px 0 8px}
+textarea,input[type=text],input[type=date],select{border:1.5px solid var(--outline);border-radius:var(--r);background:var(--card);min-height:var(--tap)}
+label{font-weight:700}
+.switch input,.sec input,.task input{accent-color:var(--accent)}
+
+/* tab bar: floating, 5 slots, Stuck raised in the middle */
+nav{left:50%;right:auto;transform:translateX(-50%);bottom:0;width:min(100%,480px);padding:32px 12px calc(10px + var(--safe));background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+nav .wrap{pointer-events:auto;max-width:none;padding:6px;gap:2px;background:var(--card);border:1.5px solid var(--outline);border-radius:30px;box-shadow:0 12px 30px -14px var(--shade)}
+nav button{border-radius:24px;min-height:56px;min-width:44px;font-weight:700;font-size:11px;color:var(--muted);transition:background .18s ease,color .18s ease}
+nav button::before{display:none!important}
+nav button svg{width:24px;height:24px;stroke-width:1.75}
+nav button[aria-selected="true"]{background:var(--indigo-l);color:var(--ink)}
+nav #n-ladder{background:transparent!important;color:var(--ink)}
+nav #n-ladder svg{box-sizing:content-box;width:26px;height:26px;padding:13px;border-radius:50%;background:var(--indigo);color:var(--on);margin-top:-34px;border:3px solid var(--card);box-shadow:0 8px 18px -8px var(--shade);transition:transform .18s ease}
+nav #n-ladder:active svg{transform:scale(.95)}
+nav #n-ladder[aria-selected="true"] svg{box-shadow:0 0 0 3px var(--accent),0 8px 18px -8px var(--shade)}
+nav #n-ladder[aria-selected="true"]{color:var(--ink)}
+
+/* home */
+.greetrow{display:flex;align-items:center;gap:12px;margin:4px 0 4px}
+.greetrow .logo{width:48px;height:48px;border:1.5px solid var(--outline);background:var(--card)}
+.gtxt{flex:1;min-width:0}
+.greet{font-size:20px;line-height:1.2;margin:0}
+.greet em{font-style:normal;color:var(--accent-t)}
+.gtxt .lead{margin:2px 0 0;font-size:13.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:var(--r-pill);padding:6px 12px;min-height:36px;font-weight:800;font-size:14px}
+.pill[hidden]{display:none}
+.pill.flame{background:var(--flame-l);color:var(--flame);border:1.5px solid var(--flame-f)}
+.hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;background:var(--hero);border:1.5px solid var(--outline);border-radius:24px;padding:20px;margin:16px 0 14px}
+.hero-t{flex:1;min-width:0}
+.hero h2{font-size:26px;margin:0 0 6px}
+.hero p{margin:0 0 14px;color:var(--hero-muted);font-size:14px}
+.sticky{flex:none;width:92px;height:92px;margin-inline-end:2px;background:repeating-linear-gradient(transparent 0 21px,rgba(43,184,163,.28) 21px 22px),#FFFDF5;border:1.5px solid var(--outline);border-radius:14px;transform:rotate(8deg);display:flex;align-items:center;justify-content:center;font:italic 26px/1 var(--math);color:#1C1B3A;box-shadow:0 8px 16px -10px var(--shade)}
+.now{border:1.5px solid var(--outline);background:var(--card);border-radius:var(--r-card);padding:16px 18px;margin:0 0 6px}
+.now::after{display:none}
+.now h2{font-size:19px;margin:6px 0 4px}
+.now p{color:var(--muted);font-size:14px}
+.kicker{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--accent-t)}
+.sech{font-size:18px;font-weight:800;margin:20px 0 10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 6px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1.5px solid var(--outline);background:var(--card);border-radius:var(--r-card);padding:14px;min-height:124px;text-align:start;color:var(--ink);transition:transform .15s ease}
+.tile:active{transform:scale(.98)}.tile:hover{border-color:var(--outline)}
+.ti{width:44px;height:44px;border-radius:var(--r-tile);border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.ti svg,.tile .ti svg{width:22px;height:22px;color:var(--ink)}
+.ti.y{background:var(--mustard-l)}.ti.l{background:var(--lav)}.ti.p{background:var(--coral-l)}.ti.m{background:var(--mint-l)}
+.tile b{font-size:16px;font-weight:800;letter-spacing:-.01em}
+.tile small{font-size:13px;color:var(--muted);font-weight:500;overflow-wrap:anywhere;max-width:100%}
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.cont{flex:none;width:190px;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;text-align:start;border:1.5px solid var(--outline);background:var(--card);color:var(--ink);border-radius:var(--r-card);padding:10px}
+.cont .th{height:84px;border-radius:var(--r-tile);background:var(--lav);border:1.5px solid var(--outline);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:8px}
+.cont b{font-size:14.5px;font-weight:800;overflow-wrap:anywhere}.cont small{color:var(--muted);font-size:12.5px}
+.sky{padding:16px}.sky h3{font-size:16px;font-weight:800}
+.sky svg{background:var(--bg2);border-radius:var(--r-tile)}
+.sky .stat b{font-family:var(--font);font-weight:800;margin-inline-end:4px}
+
+/* Stuck: top bar + chat */
+.topbar{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.topbar[hidden]{display:none}
+.iconbtn{flex:none;width:var(--tap);height:var(--tap);border-radius:50%;border:1.5px solid var(--outline);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;transition:transform .15s ease}
+.iconbtn:active{transform:scale(.95)}.iconbtn svg{width:22px;height:22px}
+html[dir="rtl"] .iconbtn svg{transform:scaleX(-1)}
+.tb-t{flex:1;min-width:0;text-align:center}
+.tb-t b{display:block;font-size:17px;font-weight:800}
+.tb-t #qsum{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.textact{border:0;background:none;color:var(--accent-t);font-weight:800;font-size:14px;min-height:var(--tap);padding:0 6px}
+.feed{gap:14px}
+.msg{animation:fu .2s ease both}
+.mine{animation:fu .2s ease both}
+@keyframes fu{from{opacity:0;transform:translateY(8px)}}
+.bubble{background:var(--tutor);border:1.5px solid var(--outline);border-radius:20px;border-start-start-radius:20px;border-end-start-radius:6px;padding:12px 16px;line-height:1.5}
+.bubble .tag{color:var(--accent-t);font-weight:800}
+.bubble.l1,.bubble.l2,.bubble.l3{border-left-width:1.5px}
+.bubble.ok{background:var(--mint-l)}
+.mine{align-self:flex-end;background:var(--mine);color:#fff;border:1.5px solid var(--mine);border-radius:20px;border-end-end-radius:6px;padding:11px 16px;line-height:1.5}
+.msg .av{border-radius:50%;border:1.5px solid var(--outline);background:var(--card);width:36px;height:36px}
+.spk:hover{color:var(--accent-t)}
+.dots span{margin-right:0;margin-inline-end:4px;background:var(--accent-t)}
+.bubble:has(.dots){background:linear-gradient(90deg,var(--indigo-l) 25%,var(--tutor) 50%,var(--indigo-l) 75%);background-size:220% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-220% 0}}
+#ladderCtl{background:none;border:0;padding:0;margin:0 0 14px}
+#ladderCtl .btns{margin:0;gap:8px}
+#ladderCtl .btn{min-height:var(--tap);padding:8px 16px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--outline)}
+#ladderCtl #nextHint{background:var(--indigo-l)}
+.hint-end{border-radius:var(--r);border:1.5px solid var(--outline);background:var(--mint-l)}
+#chatBar{left:50%;right:auto;transform:translateX(-50%);width:min(100%,480px);bottom:var(--navh,70px);background:linear-gradient(180deg,transparent,var(--app-end) 34%);border:0;backdrop-filter:none;padding:10px 0 2px}
+#chatBar .wrap{padding-inline:12px}
+#chatBar textarea{border-radius:26px;padding:12px 18px;background:var(--card);min-height:48px}
+#chatBar .btn{border-radius:50%;width:48px;min-width:48px;height:48px;min-height:48px;padding:0}
+#chatBar .disc{font-size:11.5px;color:var(--muted)}
+#tab-ladder.chatting{padding-bottom:140px}
+.linkbtn{color:var(--accent-t);font-weight:700}
+
+/* solved card + notebook math */
+.done{background:var(--hero);border-radius:24px}
+.donehead{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;margin:0 0 8px}
+.chk{width:32px;height:32px;border-radius:50%;background:var(--indigo);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:none;border:1.5px solid var(--outline)}
+.done .tiny{color:var(--hero-muted)}
+.notebook{font:italic 24px/28px var(--math);background:repeating-linear-gradient(transparent 0 27px,rgba(43,184,163,.3) 27px 28px),#FFFDF5;color:#1C1B3A;border:1.5px solid var(--outline);border-radius:14px;padding:6px 14px;margin:2px 0 10px;overflow-wrap:anywhere}
+#doneCard .btns .btn{flex:1;min-width:130px}
+
+/* Focus: navy timer card */
+#run .card:has(>.ringbox){background:var(--timer);border-color:var(--timer);color:#fff;border-radius:var(--r-card)}
+#run .card:has(>.ringbox) .tiny,#run .card:has(>.ringbox) .ring .t small{color:rgba(255,255,255,.78)}
+#run .card:has(>.ringbox) .ring .t{color:#fff;font-family:var(--font);font-weight:800;font-size:30px}
+#run .card:has(>.ringbox) .ring .trk{stroke:rgba(255,255,255,.18)}
+#run .card:has(>.ringbox) .arc{stroke:var(--accent)}
+#run .card:has(>.ringbox) .ring::before{background:radial-gradient(circle,rgba(43,184,163,.45) 0%,transparent 66%)}
+#run .card:has(>.ringbox) .status{background:rgba(255,255,255,.14);color:#fff}
+#run .card:has(>.ringbox) h3{color:#fff}
+#run .card:has(>.ringbox) .steps li{color:#fff}
+#run .card:has(>.ringbox) .steps li:not(:last-child)::before{background:rgba(255,255,255,.25)}
+#run .card:has(>.ringbox) .steps li.cur{background:rgba(255,255,255,.14)}
+#run .card:has(>.ringbox) .steps li.done{color:rgba(255,255,255,.65)}
+#run .card:has(>.ringbox) .steps .n{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+#run .card:has(>.ringbox) .steps li.cur .n{background:var(--accent);color:#102A26;border-color:var(--accent);box-shadow:none}
+#run .card:has(>.ringbox) .steps li.done .n{background:rgba(43,184,163,.28);color:#fff;border-color:transparent}
+#startSess{background:var(--accent);border-color:var(--accent);color:#102A26}
+.status{border-radius:var(--r-pill)}
+.alert{border-radius:var(--r);border:1.5px solid var(--outline);background:var(--mustard-l);color:var(--ink)}
+.steps li.cur{background:var(--indigo-l)}
+.steps li.cur .n{background:var(--indigo);color:#fff;border-color:var(--indigo);box-shadow:0 0 0 4px var(--indigo-l)}
+.pbar i{background:var(--accent);box-shadow:none}
+.ring .arc{stroke:var(--accent)}
+
+/* course, quiz, misc */
+.mode{border:1.5px solid var(--outline);border-radius:var(--r-card);text-align:start;background:var(--card)}
+.mode svg{color:var(--ink)}
+.mode[aria-pressed="true"]{background:var(--indigo-l);border-color:var(--outline);box-shadow:none}
+.opt{border:1.5px solid var(--outline);border-radius:var(--r);text-align:start;background:var(--card)}
+.opt.right{background:var(--mint-l)}.opt.wrong{background:var(--coral-l)}
+.kind{background:var(--indigo-l);color:var(--ink);border-radius:var(--r-pill)}.kind.ex{background:var(--mustard-l);color:var(--ink)}
+.fcard{border:1.5px solid var(--outline);border-radius:var(--r-card);background:var(--card2);color:var(--ink)}
+.fcard.back{background:var(--mustard-l)}
+.score{font-family:var(--font);font-weight:800;color:var(--accent-t)}
+.day{border:1.5px solid var(--outline);border-radius:var(--r-card);background:var(--card)}
+.simask{border-radius:var(--r);border:1.5px solid var(--outline)}
+#toast{background:var(--indigo);color:#fff;border:0;border-radius:var(--r-pill);bottom:calc(var(--navh,70px) + 12px)}
+
+/* policies */
+#tab-policies .card{border-radius:var(--r-card)}
+#tab-policies h2{font-size:26px}
+#tab-policies p,#tab-policies li{font-size:16px;line-height:1.6}
+#polBack::before{content:"←";margin-inline-end:6px;font-weight:800}
+html[dir="rtl"] #polBack::before{content:"→"}
+.footline .linkbtn{font-weight:600}
+
+/* RTL-safe leftovers */
+.steps li:not(:last-child)::before{left:auto;inset-inline-start:21px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.msg,.mine{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -335,14 +536,25 @@ textarea{min-height:92px;resize:vertical}
 
 <!-- ============ HOME ============ -->
 <section id="tab-home" class="panel">
-  <h2 class="greet" id="greet"></h2>
-  <p class="lead" style="margin:0">One thing at a time. Here is the one for now.</p>
-  <div class="now" id="nowCard"></div>
-  <div class="tiles">
-    <button class="tile" id="tStuck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>I'm stuck on something</button>
-    <button class="tile" id="tFocus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Start a focus session</button>
-    <button class="tile" id="tCourse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></svg>Study my course</button>
+  <div class="greetrow">
+    <svg class="logo av" viewBox="0 0 64 64" aria-hidden="true"><use href="#face"/></svg>
+    <div class="gtxt"><h2 class="greet" id="greet"></h2><p class="lead">One thing at a time. Here is the one for now.</p></div>
+    <span class="pill flame" id="starPill" hidden></span>
   </div>
+  <div class="hero">
+    <div class="hero-t"><h2>Stuck on homework?</h2><p>Type it in and we'll solve it together, one small step at a time.</p>
+      <button class="btn" id="heroStart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>Help me start</button></div>
+    <div class="sticky" aria-hidden="true"><span>x&sup2; = ?</span></div>
+  </div>
+  <div class="now" id="nowCard"></div>
+  <h3 class="sech">Study tools</h3>
+  <div class="tiles">
+    <button class="tile" id="tStuck"><span class="ti y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span><b>Stuck</b><small>Ask anything</small></button>
+    <button class="tile" id="tFocus"><span class="ti l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></span><b>Focus</b><small>Study timer</small></button>
+    <button class="tile" id="tCourse"><span class="ti p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></svg></span><b>Course</b><small id="tCourseSub">Your lectures</small></button>
+    <button class="tile" id="tPrivacy"><span class="ti m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><b>Privacy</b><small>How it works</small></button>
+  </div>
+  <div id="contBox" hidden><h3 class="sech">Continue studying</h3><div class="hscroll" id="contRow"></div></div>
   <div class="card sky">
     <h3>Your sky</h3>
     <div id="skyBox"></div>
@@ -370,9 +582,10 @@ textarea{min-height:92px;resize:vertical}
     </div>
     <p class="tiny aidisc" style="margin:10px 0 0">Bahrawy can be wrong. Check answers against your course.</p>
   </div>
-  <div class="card" id="stuckBar" hidden style="display:flex;gap:10px;align-items:center;justify-content:space-between">
-    <div id="qsum" dir="auto" style="min-width:0;overflow-wrap:anywhere;font-weight:600"></div>
-    <button class="btn ghost" id="newQ" style="min-height:44px;flex:none">New question</button>
+  <div class="topbar" id="stuckBar" hidden>
+    <button type="button" class="iconbtn" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tb-t"><b>AI Tutor</b><div id="qsum" dir="auto"></div></div>
+    <button class="textact" id="newQ">New question</button>
   </div>
   <div id="ladderArea" hidden>
     <button type="button" class="chip" id="ctxChip" hidden style="white-space:normal;margin-bottom:10px" aria-haspopup="true"></button>
@@ -551,8 +764,8 @@ textarea{min-height:92px;resize:vertical}
 <nav>
   <div class="wrap">
     <button role="tab" id="n-home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Now</button>
-    <button role="tab" id="n-ladder" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>Stuck</button>
     <button role="tab" id="n-focus" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Focus</button>
+    <button role="tab" id="n-ladder" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>Stuck</button>
     <button role="tab" id="n-course" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11"/></svg>Course</button>
     <button role="tab" id="n-me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Bahrawy</button>
   </div>
@@ -593,7 +806,7 @@ function renderPersonaForm(){
 }
 function savePersona(){
   P.name=$("#pName").value.trim();P.lang=$("#pLang").value;P.egypt=$("#pEg").checked;P.about=$("#pAbout").value.trim()||DEF.about;
-  LS.set("bahrawy.persona",P);
+  LS.set("bahrawy.persona",P);applyDir();
 }
 const LANGN={en:"English",fr:"French",ar:"Arabic"};
 function sys(){
@@ -1090,12 +1303,12 @@ function showForm(show){
 function doneCard(){
   const area=$("#doneArea");area.replaceChildren();
   const hints=SS.hints.length;
-  area.append(h("div",{class:"card",id:"doneCard",style:"border-color:var(--mint)"},
-    h("h3",{style:"font-size:20px",text:"✓ "+sx("card")}),
+  area.append(h("div",{class:"card done",id:"doneCard"},
+    h("h3",{class:"donehead"},h("span",{class:"chk","aria-hidden":"true",text:"✓"}),document.createTextNode(" "+sx("card"))),
     h("p",{class:"tiny",style:"margin:4px 0 0",text:sx("cq")}),h("p",{dir:"auto",style:"margin:0 0 6px",text:SS.q}),
-    h("p",{class:"tiny",style:"margin:4px 0 0",text:sx("ca")}),h("p",{dir:"auto",style:"margin:0 0 6px;font-weight:600",text:SS.answer}),
+    h("p",{class:"tiny",style:"margin:4px 0 0",text:sx("ca")}),h("p",{dir:"auto",class:"notebook",text:SS.answer}),
     h("p",{class:"tiny",text:sx("cs",SS.stepsN,hints)}),
-    h("div",{class:"btns"},h("button",{class:"btn mint",id:"oneMore",text:sx("one"),onclick:oneMore}),h("button",{class:"btn ghost",id:"doneBtn",text:sx("done"),onclick:()=>{resetLadder();showTab("home");}}))));
+    h("div",{class:"btns"},h("button",{class:"btn",id:"oneMore",text:sx("one"),onclick:oneMore}),h("button",{class:"btn ghost",id:"doneBtn",text:sx("done"),onclick:()=>{resetLadder();showTab("home");}}))));
   area.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function markSolved(answer){
@@ -2958,12 +3171,26 @@ function renderHome(){
   const g=$("#greet");g.textContent="";g.append(gr+(P.name?", ":"."));if(P.name){const e=document.createElement("em");e.textContent=P.name+".";g.append(e);}
   const n=nowSuggestion(),c=$("#nowCard");c.innerHTML="";
   c.append(h("div",{class:"kicker",text:n.k}),h("h2",{text:n.t,dir:"auto"}),h("p",{text:n.p,dir:"auto"}),h("div",{class:"btns"},h("button",{class:"btn",text:n.b,onclick:n.go})));
-  drawSky();
+  drawSky();renderHomeExtras();
 }
+$("#tPrivacy").onclick=()=>showPolicies("privacy");
+$("#heroStart").onclick=()=>{showTab("ladder");setTimeout(()=>{const e=$("#ex");if(e&&e.offsetParent)e.focus({preventScroll:true});},60);};
+$("#backBtn").onclick=()=>showTab("home");
+function renderHomeExtras(){
+  try{
+    const n=skyData().length,pill=$("#starPill");pill.hidden=!n;pill.textContent="";if(n){pill.append(document.createTextNode("★ "+n));pill.title=n+" stars";}
+    const fs=(typeof C!=="undefined"&&C.files||[]).filter(f=>f.chunks&&f.chunks.length);
+    $("#tCourseSub").textContent=fs.length?(fs[0].title||fs[0].name):"Your lectures";
+    const box=$("#contBox"),row=$("#contRow");box.hidden=!fs.length;row.replaceChildren();
+    fs.forEach(f=>row.append(h("button",{class:"cont",onclick:()=>showTab("course")},h("span",{class:"th","aria-hidden":"true",text:"📄"}),h("b",{dir:"auto",text:f.title||f.name}),h("small",{text:f.chunks.length+(f.chunks.length===1?" section":" sections")}))));
+  }catch(e){}
+}
+const applyDir=()=>{const l=P.lang==="ar"?"ar":P.lang==="fr"?"fr":"en";document.documentElement.dir=l==="ar"?"rtl":"ltr";document.documentElement.lang=l;};
 $("#tStuck").onclick=()=>showTab("ladder");$("#tFocus").onclick=()=>showTab("focus");$("#tCourse").onclick=()=>showTab("course");
 function setTheme(t){document.documentElement.dataset.theme=t;LS.set("bahrawy.theme",t);$("#themeTxt").textContent=t==="dark"?"Light":"Dark";}
 $("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
-setTheme(LS.get("bahrawy.theme","dark"));
+setTheme(LS.get("bahrawy.theme",window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
+applyDir();
 
 /* ---------- boot ---------- */
 window.__stuckReady=true;
