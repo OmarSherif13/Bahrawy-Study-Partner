@@ -240,6 +240,15 @@ textarea{min-height:92px;resize:vertical}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .mode{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 12px;text-align:left;min-height:100px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
 .mode svg{width:24px;height:24px;color:var(--indigo);margin-bottom:6px}
+.linkbtn{background:none;border:0;color:var(--indigo);text-decoration:underline;font:inherit;padding:10px 4px;min-height:44px;cursor:pointer;text-align:start}
+.footline{text-align:center;margin:18px 0 6px}
+#chatBar{position:fixed;left:0;right:0;bottom:var(--navh,70px);z-index:9;background:color-mix(in srgb,var(--card) 97%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 0 4px}
+#chatBar[hidden]{display:none}
+#chatBar .row2{display:flex;gap:8px;align-items:flex-end}
+#chatBar textarea{flex:1;min-height:46px;max-height:120px;margin:0;resize:none}
+#chatBar .btn{min-height:46px;min-width:56px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+#chatBar .disc{text-align:center;margin:4px 0 0;font-size:12px}
+#tab-ladder.chatting{padding-bottom:150px}
 .srcline{font-size:12.5px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
 .mode.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;gap:12px;padding:12px}
 .mode.wide svg{margin:0;flex:none}.mode.wide .mt{display:flex;flex-direction:column;gap:2px}
@@ -299,6 +308,7 @@ textarea{min-height:92px;resize:vertical}
 #toast{position:fixed;left:50%;bottom:calc(92px + var(--safe));transform:translate(-50%,14px);opacity:0;pointer-events:none;background:var(--card2);color:var(--ink);border:1px solid color-mix(in srgb,var(--indigo) 50%,transparent);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:500;box-shadow:0 8px 30px -8px var(--glow);transition:all .3s;z-index:20}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.chip[hidden],button[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -341,47 +351,53 @@ textarea{min-height:92px;resize:vertical}
   </div>
 </section>
 
-<!-- ============ HINT LADDER ============ -->
+<!-- ============ STUCK (chat) ============ -->
 <section id="tab-ladder" class="panel" hidden>
-  <div class="card">
+  <div class="card" id="stuckForm">
     <h2>Stuck on something?</h2>
-    <p class="lead">Type the exercise or the idea you're stuck on. I'll help in small steps. I never hand over the final answer, we find it together.</p>
+    <p class="lead">Type the exercise or the idea you're stuck on. I help in small steps, and we find the answer together.</p>
     <label for="ex">The exercise or concept</label>
     <textarea id="ex" placeholder="e.g. Solve for x: 2x + 5 = 17"></textarea>
-    <label for="att">What I tried so far <small>(optional, but it helps me find where you got stuck)</small></label>
-    <textarea id="att" placeholder="Write what you did, even if it's messy or wrong."></textarea>
+    <button type="button" class="linkbtn" id="triedLink" aria-expanded="false" aria-controls="triedBox">I already tried something</button>
+    <div id="triedBox" hidden>
+      <label for="att">What I tried so far</label>
+      <textarea id="att" placeholder="Write what you did, even if it's messy or wrong."></textarea>
+    </div>
     <div class="btns">
       <button class="btn" id="startLadder">Help me start</button>
       <button class="btn soft" id="demoEx">Try the demo exercise</button>
       <button class="btn soft" id="demoCon">Try the demo concept</button>
     </div>
+    <p class="tiny aidisc" style="margin:10px 0 0">Bahrawy can be wrong. Check answers against your course.</p>
   </div>
-
+  <div class="card" id="stuckBar" hidden style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+    <div id="qsum" dir="auto" style="min-width:0;overflow-wrap:anywhere;font-weight:600"></div>
+    <button class="btn ghost" id="newQ" style="min-height:44px;flex:none">New question</button>
+  </div>
   <div id="ladderArea" hidden>
-    <div class="card">
-      <div class="ladder" aria-label="Hint ladder">
-        <div class="rung l1" id="r1">1 · Question</div>
-        <div class="rung l2" id="r2">2 · Reminder</div>
-        <div class="rung l3" id="r3">3 · Step hint</div>
-      </div>
-      <p class="tiny" style="margin:8px 0 0">Ask for the next rung only when you need it. You are in charge of the pace.</p>
-    </div>
+    <button type="button" class="chip" id="ctxChip" hidden style="white-space:normal;margin-bottom:10px" aria-haspopup="true"></button>
+    <div class="card" id="ctxPick" hidden></div>
     <div class="feed" id="ladderFeed" aria-live="polite"></div>
     <div class="card" id="ladderCtl">
       <div class="btns" style="margin-top:0">
-        <button class="btn" id="nextHint">Another hint</button>
+        <button class="btn" id="nextHint">More help</button>
         <button class="btn warm" id="checkWork">Check my thinking</button>
-        <button class="btn mint" id="quickQ">Quick check question</button>
         <button class="btn ghost" id="resetLadder">Start over</button>
       </div>
-      <div id="answerBox" hidden>
-        <label for="ans">Your answer to the quick question</label>
-        <textarea id="ans" style="min-height:70px"></textarea>
-        <div class="btns"><button class="btn" id="sendAns">Send my answer</button></div>
-      </div>
     </div>
+    <div id="doneArea"></div>
   </div>
 </section>
+<div id="chatBar" hidden>
+  <p class="note" id="chatErr" role="alert" hidden style="margin:0 0 6px;color:var(--coral);text-align:center"></p>
+  <div class="wrap row2">
+    <textarea id="chatIn" rows="1" dir="auto" aria-label="Your message" placeholder="Write your next step, or ask…"></textarea>
+    <button class="btn" id="chatSend" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+  </div>
+  <p class="tiny disc" id="chatDisc">Bahrawy can be wrong. Check answers against your course.</p>
+</div>
+
+<section id="tab-policies" class="panel" hidden></section>
 
 <!-- ============ FOCUS SESSION ============ -->
 <section id="tab-focus" class="panel" hidden>
@@ -390,6 +406,8 @@ textarea{min-height:92px;resize:vertical}
     <p class="lead">Pick one task and a work time. I'll keep you company and give you gentle reminders. You decide how often, and you can pause them any time.</p>
     <label for="task">What are you working on?</label>
     <input type="text" id="task" placeholder="e.g. the equation exercise">
+    <button type="button" class="chip" id="focusChip" hidden style="white-space:normal;margin-top:8px"></button>
+    <p class="tiny aidisc" style="margin:6px 0 0">Bahrawy can be wrong. Check answers against your course.</p>
     <label for="stepsIn">Small steps <small>(one per line, or let me split it)</small></label>
     <textarea id="stepsIn" placeholder="Read the exercise&#10;Write what I know&#10;Try the first step"></textarea>
     <div class="btns" style="margin-top:8px"><button class="btn soft" id="splitBtn">Split it for me</button></div>
@@ -451,6 +469,7 @@ textarea{min-height:92px;resize:vertical}
     <label for="cName">Course name</label>
     <input type="text" id="cName" placeholder="e.g. Algebra 1">
     <div class="btns" style="margin-top:8px;align-items:center"><select id="cSel" aria-label="Course" style="flex:1;min-width:0;margin:0"></select><button class="btn soft" id="cNew" style="min-height:44px">New course</button><button class="btn ghost" id="cDel" style="min-height:44px">Delete</button></div>
+    <div id="consentBox" class="consent"></div>
     <label for="cKind">What are you adding?</label>
     <select id="cKind"><option value="lecture">Lecture</option><option value="exercise">Exercises</option></select>
     <div class="btns">
@@ -460,6 +479,7 @@ textarea{min-height:92px;resize:vertical}
     <input type="file" id="cFile" class="sr-only" multiple accept=".pdf,.docx,.txt,.md,.csv,image/*">
     <div class="switch" style="margin-top:8px"><input type="checkbox" id="cFig" checked><label for="cFig" id="cFigL">Describe diagrams and scanned pages with AI vision (slower, uses more AI requests)</label></div>
     <p class="tiny" style="margin:8px 0 0">PDF, Word (.docx), text, or a photo of your slides or notes. PowerPoint? Export it as PDF first.</p>
+    <p class="tiny" style="margin:4px 0 0">Saved on this device, in your browser's storage. Only the text of your question and the relevant parts of your course are sent to the AI, and only to answer.</p>
     <label for="cPaste">Or paste text <small>(from slides, notes, a PDF that won't open)</small></label>
     <textarea id="cPaste" placeholder="Paste a lecture or exercise here"></textarea>
     <div class="btns"><button class="btn soft" id="cAddPaste">Add pasted text</button></div>
@@ -519,6 +539,8 @@ textarea{min-height:92px;resize:vertical}
     <div class="btns"><button class="btn soft" id="testSound">Test the sound</button></div>
   </div>
   <div class="card">
+    <h3 style="font-size:18px;margin-bottom:6px">Policies</h3>
+    <div class="btns" style="margin:0 0 14px"><button class="btn soft" style="min-height:44px" data-pol="privacy" onclick="showPolicies('privacy')">Privacy</button><button class="btn soft" style="min-height:44px" data-pol="terms" onclick="showPolicies('terms')">Terms</button><button class="btn soft" style="min-height:44px" data-pol="how" onclick="showPolicies('how')">How Bahrawy works</button></div>
     <h3 style="font-size:18px;margin-bottom:6px">Good to know</h3>
     <p class="note" style="margin:0">Bahrawy is a study helper. It complements your teachers and doesn't replace them. If you feel overwhelmed, a real person, like a teacher, a friend or a student support service, is the best next step.</p>
   </div>
@@ -581,12 +603,12 @@ YOUR PERSONALITY: ${P.about} Traits: ${P.traits.join(", ")||"warm"}.${P.egypt?" 
 HOW YOU HELP: keep every reply short (under 60 words unless told otherwise), one idea at a time, one question at a time, plain words, no walls of text. Never shame or scold. Celebrate small steps. Never give the final answer to an exercise and never complete the key computation for the student: if they ask for the answer, kindly say no and offer the next smaller step instead. You are a complement to teachers, not a replacement. No markdown headings or bullet lists; plain sentences.
 LANGUAGE: reply in ${lang}.`;
 }
-async function ask(prompt,{tier="quick",ms=15000}={}){
+async function ask(prompt,{tier="quick",ms=15000,sys:sysText}={}){
   if(!sample||aiDead) throw {code:"unavailable"};
   if(prompt.length>55000){toast(xs("tooBigReq",ulang("")));throw {code:"too_big"};}
   try{
     const r=await Promise.race([
-      sample([{role:"user",content:sys()+"\n\n"+prompt}],{modelTier:tier,cache:false}),
+      sample([{role:"user",content:(sysText||sys())+"\n\n"+prompt}],{modelTier:tier,cache:false}),
       new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))
     ]);
     const t=(r&&r.text||"").trim(); if(!t) throw {code:"empty"}; return t;
@@ -730,7 +752,9 @@ function thinking(feed){
   feed.appendChild(m);m.scrollIntoView({behavior:"smooth",block:"nearest"});return m;
 }
 function showTab(id){
+  $("#tab-policies").hidden=true;
   ["home","ladder","focus","course","me"].forEach(k=>{$("#tab-"+k).hidden=k!==id;$("#n-"+k).setAttribute("aria-selected",k===id);});
+  if(window.__stuckReady){refreshCtl();renderFocusChip();}
   if(id==="home"&&window.renderHome)renderHome();
   if(id==="course"&&window.renderLibrary&&window.__courseReady){renderCourseBar();renderLibrary();}
   window.scrollTo({top:0});
@@ -738,88 +762,425 @@ function showTab(id){
 ["home","ladder","focus","course","me"].forEach(k=>$("#n-"+k).onclick=()=>showTab(k));
 
 /* ============================================================
-   HINT LADDER
+   HINT LADDER -> STUCK CHAT (round 2): one chat, one "More help", session memory,
+   verified answers, course context
    ============================================================ */
-let LD={ex:"",att:"",hints:[],level:0,busy:false,q:""};
+const SX={
+ en:{more:"More help",check:"Check my thinking",over:"Start over",newQ:"New question",send:"Send",ph:"Write your next step, or ask…",
+  nomore:"That's all the hints I give for this one. Try the step, then send me what you get.",
+  fail:"Couldn't send, try again. Your text is still in the box.",
+  solved:v=>`That's it, ${v}.`,sub:(l,r)=>`Check: both sides come to ${l}${String(l)===String(r)?"":" and "+r}.`,
+  card:"Solved",cq:"Question",ca:"Answer",cs:(n,h)=>`${n} step${n===1?"":"s"} · ${h} hint${h===1?"":"s"}`,one:"One more like this",done:"Done",
+  wrong:(v,x,l,r)=>`${v} = ${x} doesn't work yet: put it back in the equation and the two sides are ${l} and ${r}. Look at your last line and tell me what you get.`,
+  use:"Using",off:"Course off",offT:"Don't use my course in answers",pick:"Use these lectures",
+  letme:"Let me check that. ",disc:"Bahrawy can be wrong. Check answers against your course.",
+  triedL:"I already tried something",tried:"What I tried so far",newErr:"I couldn't make a new one. Try again in a moment.",
+  yours:"from your lecture",notIn:"this isn't in your uploaded lecture"},
+ fr:{more:"Plus d'aide",check:"Vérifier ma réflexion",over:"Recommencer",newQ:"Nouvelle question",send:"Envoyer",ph:"Écris ta prochaine étape, ou pose une question…",
+  nomore:"Je n'ai plus d'indices pour celui-ci. Essaie l'étape, puis envoie-moi ce que tu obtiens.",
+  fail:"Envoi impossible, réessaie. Ton texte est toujours dans la case.",
+  solved:v=>`Voilà, ${v}.`,sub:(l,r)=>`Vérification : les deux côtés donnent ${l}${String(l)===String(r)?"":" et "+r}.`,
+  card:"Résolu",cq:"Question",ca:"Réponse",cs:(n,h)=>`${n} étape${n===1?"":"s"} · ${h} indice${h===1?"":"s"}`,one:"Encore un comme ça",done:"Terminé",
+  wrong:(v,x,l,r)=>`${v} = ${x} ne marche pas encore : remets-le dans l'équation, les deux côtés font ${l} et ${r}. Regarde ta dernière ligne et dis-moi ce que tu obtiens.`,
+  use:"Avec",off:"Cours désactivé",offT:"Ne pas utiliser mon cours dans les réponses",pick:"Utiliser ces cours",
+  letme:"Laisse-moi vérifier. ",disc:"Bahrawy peut se tromper. Vérifie les réponses avec ton cours.",
+  triedL:"J'ai déjà essayé quelque chose",tried:"Ce que j'ai essayé",newErr:"Je n'ai pas pu en faire un nouveau. Réessaie dans un instant.",
+  yours:"dans ton cours",notIn:"ce n'est pas dans ton cours ajouté"},
+ ar:{more:"مساعدة أكتر",check:"راجع تفكيري",over:"ابدأ من الأول",newQ:"سؤال جديد",send:"ابعت",ph:"اكتب خطوتك الجاية أو اسأل…",
+  nomore:"ده آخر تلميح عندي للسؤال ده. جرّب الخطوة وابعتلي اللي طلع معاك.",
+  fail:"ما اتبعتتش، جرّب تاني. كلامك لسه في الخانة.",
+  solved:v=>`تمام كده، ${v}.`,sub:(l,r)=>`تأكيد: الطرفين طلعوا ${l}${String(l)===String(r)?"":" و "+r}.`,
+  card:"اتحلت",cq:"السؤال",ca:"الإجابة",cs:(n,h)=>`${n} خطوة · ${h} تلميح`,one:"واحدة كمان زيها",done:"خلصت",
+  wrong:(v,x,l,r)=>`${v} = ${x} لسه مش مظبوطة: لو عوّضت بيها في المعادلة الطرفين بيطلعوا ${l} و ${r}. بص على آخر سطر كتبته وقولي طلع معاك كام.`,
+  use:"باستخدام",off:"الكورس مقفول",offT:"ماتستخدمش الكورس بتاعي في الإجابات",pick:"استخدم المحاضرات دي",
+  letme:"استنى أتأكد. ",disc:"بحراوي ممكن يغلط. راجع الإجابات على كورسك.",
+  triedL:"أنا جربت حاجة قبل كده",tried:"اللي جربته",newErr:"معرفتش أعمل واحدة جديدة. جرّب تاني بعد شوية.",
+  yours:"من محاضرتك",notIn:"ده مش في المحاضرة اللي رفعتها"}
+};
+const slang=()=>P.lang!=="auto"&&R[P.lang]?P.lang:detectLang((SS&&SS.q)||$("#ex").value||"");
+const sx=(k,...a)=>{const v=(SX[slang()]||SX.en)[k];return typeof v==="function"?v(...a):v;};
+
+/* ---- a small, safe maths checker (no eval): parses equations, tests values by substitution ---- */
+function mtok(s){
+  s=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/[−–]/g,"-").replace(/²/g,"^2").replace(/³/g,"^3");
+  const out=[];let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/\s/.test(c)){i++;continue;}
+    if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;const t=s.slice(i,j);if(!/^\d*\.?\d+$|^\d+\.?$/.test(t))throw 0;out.push({n:parseFloat(t)});i=j;}
+    else if(/[a-zA-Z]/.test(c)){let j=i;while(j<s.length&&/[a-zA-Z]/.test(s[j]))j++;if(j-i>1)throw 0;out.push({v:c.toLowerCase()});i=j;}   // only single-letter variables: words are not maths
+    else if("+-*/^()".includes(c)){out.push({o:c});i++;}
+    else throw 0;
+  }
+  return out;
+}
+function mparse(src){
+  const t=mtok(src);let p=0;const vars=new Set();
+  const peek=()=>t[p];
+  const isAtomStart=x=>x&&(x.n!==undefined||x.v||x.o==="(");
+  function expr(){let a=term();while(peek()&&(peek().o==="+"||peek().o==="-")){const o=t[p++].o,b=term(),l=a;a=o==="+"?e=>l(e)+b(e):e=>l(e)-b(e);}return a;}
+  function term(){let a=unary();for(;;){const x=peek();if(!x)break;
+      if(x.o==="*"||x.o==="/"){p++;const b=unary(),l=a;a=x.o==="*"?e=>l(e)*b(e):e=>l(e)/b(e);}
+      else if(isAtomStart(x)){const b=unary(),l=a;a=e=>l(e)*b(e);}   // implicit multiplication: 2x, 3(x+1)
+      else break;}
+    return a;}
+  function unary(){const x=peek();if(x&&x.o==="-"){p++;const a=unary();return e=>-a(e);}if(x&&x.o==="+"){p++;return unary();}return power();}
+  function power(){const a=atom();if(peek()&&peek().o==="^"){p++;const b=unary();return e=>Math.pow(a(e),b(e));}return a;}
+  function atom(){const x=t[p++];if(!x)throw 0;
+    if(x.n!==undefined)return()=>x.n;
+    if(x.v){vars.add(x.v);return e=>{if(e[x.v]===undefined)throw 0;return e[x.v];};}
+    if(x.o==="("){const a=expr();if(!t[p]||t[p].o!==")")throw 0;p++;return a;}
+    throw 0;}
+  if(!t.length)throw 0;
+  const f=expr();if(p!==t.length)throw 0;
+  const single=t.length===1&&t[0].v?t[0].v:null;
+  return {f,vars:[...vars],single};
+}
+const SEGSPLIT=/[.;:\n]\s|[;\n]|[,،]\s*(?=\D)|\b(?:then|so|and|therefore|donc|puis|alors|et|يعني|بعدين|ف)\b/gi;
+/* finds equations in free text: trims words around the "=" until both sides parse */
+function findEqs(text){
+  const out=[];
+  String(text||"").replace(/(\d)\.(\s|$)/g,"$1 $2").split(SEGSPLIT).forEach(seg=>{
+    if(!seg||(seg.match(/=/g)||[]).length!==1)return;
+    const [L,Rr]=seg.split("=");const lw=L.trim().split(/\s+/),rw=Rr.trim().split(/\s+/);
+    for(let i=0;i<Math.min(lw.length,9);i++){
+      let hit=null;
+      for(let j=rw.length;j>=1&&!hit;j--){
+        try{const l=mparse(lw.slice(i).join(" ")),r=mparse(rw.slice(0,j).join(" "));hit={l,r,text:lw.slice(i).join(" ")+" = "+rw.slice(0,j).join(" ")};}catch(e){}
+      }
+      if(hit){out.push(hit);break;}
+    }
+  });
+  return out;
+}
+const near=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(a),Math.abs(b));
+const fmtN=x=>{const r=Math.round(x*1e6)/1e6;return String(r);};
+/* checks what the student wrote against the original equation. Returns null when the question is not a one-variable equation. */
+function mathCheck(question,written){
+  let eq=null;
+  for(const e of findEqs(question)){const vs=[...new Set([...e.l.vars,...e.r.vars])];if(vs.length===1){eq=Object.assign(e,{v:vs[0]});break;}}
+  if(!eq)return null;
+  const f=x=>{const env={[eq.v]:x};return eq.l.f(env)-eq.r.f(env)};
+  let root=null;try{const f0=f(0),a=f(1)-f0;if(Math.abs(a)>1e-12&&near(f(2),2*a+f0)&&near(f(-3),-3*a+f0))root=-f0/a;}catch(e){}
+  const res={eq:eq.text,v:eq.v,root,lines:[],final:null,linear:root!==null};
+  const sides=x=>{const env={[eq.v]:x};return [eq.l.f(env),eq.r.f(env)];};
+  findEqs(written).forEach(w=>{
+    const vs=[...new Set([...w.l.vars,...w.r.vars])];
+    if(vs.some(v=>v!==eq.v))return;
+    const only=(w.l.single===eq.v&&!w.r.vars.length)?w.r.f({}):(w.r.single===eq.v&&!w.l.vars.length)?w.l.f({}):null;
+    if(only!==null&&isFinite(only)){let ok=false;try{ok=near(f(only),0);}catch(e){}const [l,r]=sides(only);res.final={value:only,pass:ok,l:fmtN(l),r:fmtN(r)};return;}
+    if(root!==null){let ok=false;try{const env={[eq.v]:root};ok=near(w.l.f(env),w.r.f(env));}catch(e){}res.lines.push({t:w.text,ok});}
+  });
+  if(!res.final){   // "6", "the answer is 6", "x is 6"
+    const m=String(written||"").match(/\b([a-z])\s*(?:is|equals|=)\s*(-?\d+(?:\.\d+)?)\b/i)||String(written||"").match(/^\s*(?:the answer is|answer:?|ans:?|الإجابة|الجواب|réponse)?\s*()(-?\d+(?:\.\d+)?)\s*[.!]?\s*$/i);
+    if(m&&(!m[1]||m[1].toLowerCase()===eq.v)){const val=parseFloat(m[2]);let ok=false;try{ok=near(f(val),0);}catch(e){}const [l,r]=sides(val);res.final={value:val,pass:ok,l:fmtN(l),r:fmtN(r)};}
+  }
+  res.badLines=res.lines.filter(x=>!x.ok).map(x=>x.t);res.goodLines=res.lines.filter(x=>x.ok).map(x=>x.t);
+  return res;
+}
+function checkSignal(c){
+  if(!c)return "CODE CHECK: the app could not verify this by computation (not a one-variable equation, or no final value). Verify by substitution yourself and show it, or say \"let me check\". Never call a correct answer wrong.";
+  const L=[`CODE CHECK (computed by the app, trust it over your own arithmetic). Original equation: ${c.eq}.`];
+  if(c.final)L.push(c.final.pass?`The student's final value ${c.v} = ${fmtN(c.final.value)} SATISFIES the equation (left side ${c.final.l}, right side ${c.final.r}). That final answer is CORRECT. Say so plainly.`:`The student's final value ${c.v} = ${fmtN(c.final.value)} does NOT satisfy the equation (left side ${c.final.l}, right side ${c.final.r}). It is NOT correct: say what is wrong in one sentence, point at the exact line, ask for one small fix.`);
+  else L.push("The student has not given a final value yet.");
+  if(c.goodLines.length)L.push(`Lines of the student that are valid steps: ${c.goodLines.join(" ; ")}.`);
+  if(c.badLines.length)L.push(`Lines of the student that do NOT hold (they are not equivalent to the original equation): ${c.badLines.join(" ; ")}. Point at the first one.`);
+  if(c.final&&c.final.pass&&c.badLines.length)L.push("The value is right but the working has an error: say what is right first, then the one thing to fix.");
+  return L.join("\n");
+}
+
+/* ---- the tutor's system prompt ---- */
+function tutorSys(){
+  const lang=P.lang==="auto"?"the language the student writes in (Egyptian Arabic, English or French)":P.lang==="ar"?"Egyptian Arabic (technical terms, symbols and units stay in English)":LANGN[P.lang];
+  return `You are Bahrawy, a patient study partner for an undergraduate student in Egypt. ${P.about} Traits: ${P.traits.join(", ")||"warm"}.${P.name?` The student's name is ${P.name}; use it sparingly.`:""}
+Your single goal in every conversation: the student solves the problem in front of them, with the fewest possible steps, and understands why. Not to look clever, not to cover the topic, not to finish fast. One problem, one step at a time, until they get there.
+Before you write anything, do these three checks silently:
+1. What is the student's exact problem, in their words and their numbers?
+2. Where exactly are they now: what is their last correct line, and what is the first thing they have not done yet?
+3. What is the smallest next move that gets them past that point?
+Then write one message that does only that. Rules for the message:
+- Use the student's own numbers and their own last line. Never switch to another example as if it were their problem.
+- One idea per message. Two to four short sentences. Under 80 words unless they ask for more.
+- Reply in ${lang}. When you write Arabic, use Egyptian Arabic with technical terms, symbols and units in English, Arabic words in Arabic letters, and no Latin letters inside Arabic words.
+- Write math as plain text the phone can show: "2x = 12", "x = 6", "divide by 2". Never leave dollar signs, LaTeX or asterisks in the message. No ASCII boxes or diagrams.
+- Ask at most one question, and make it a question the student can answer in one line.
+- Never give the final answer before they have tried, unless they explicitly ask for it.
+- Never say an answer is wrong until you have checked it. Check by substituting the value back into the original equation and computing both sides. If the check passes, say clearly that it is correct and stop pushing.
+- If your check is inconclusive, say "let me check that" and show the substitution. Do not guess and do not hedge with "isn't quite right".
+- If the student's work is right but unfinished, name the right part, then the one missing move.
+- If they are stuck with nothing written, give the smallest first step, not the whole method.
+- If the question is not in their uploaded course material, say so, then answer as a general tutor. Never invent lecture content, page numbers, exercise numbers or teacher instructions.
+- If you are unsure about a fact, formula or standard, say you are unsure. Never invent numbers or sources.
+Track the session and never lose it: the question, every line the student wrote, the hints you already gave, and what remains. Never repeat a hint; go one level deeper instead. If the student asks for a hint, continue from their last step, not from the start of the problem.
+When the problem is solved: say it in one plain line ("That's it, x = 6"), then stop. Do not add a new question, a new topic or a pep talk. The app shows the completion card; your job ends there.
+Keep the student on their own goal. If they drift to another topic, note it in one line and ask whether to park it, then return to the problem in front of them. Do not turn one exercise into a lecture, and do not stack extra practice on them unless they ask for it.
+Improve your own answer before sending: reread it once and fix anything that (a) does not use their numbers, (b) repeats a hint already given, (c) states something you did not verify, or (d) adds a step they do not need yet. Then send. Reply with the message only.`;
+}
+
+/* ---- course context shared by Stuck and Focus: a compact digest + the 3 most relevant passages ---- */
+let CTX=LS.get("bahrawy.ctx",{on:true,files:null});
+const saveCtx=()=>LS.set("bahrawy.ctx",CTX);
+const DIGEST_MAX=5500,PASS_N=3,PASS_MAX=1100;
+function ctxPool(){
+  if(!CTX.on)return {files:[],chunks:[]};
+  let fs=C.files.filter(f=>f.chunks.length);
+  if(CTX.files){fs=fs.filter(f=>CTX.files.includes(f.id));return {files:fs,chunks:fs.flatMap(f=>f.chunks)};}
+  const chunks=fs.flatMap(f=>f.chunks).filter(c=>SEL.has(c.id));
+  const used=fs.filter(f=>f.chunks.some(c=>SEL.has(c.id)));
+  return {files:used,chunks};
+}
+function digestOf(c,cap){
+  const s=c.s,parts=[`[${c.label}]`];
+  if(s){
+    if(s.topic)parts.push("Topic: "+s.topic);
+    if(s.formulas&&s.formulas.length)parts.push("Formulas: "+s.formulas.join(" | "));
+    if(s.defs&&s.defs.length)parts.push("Definitions: "+s.defs.slice(0,4).map(d=>d.t+": "+d.d).join(" | "));
+    if(s.problems&&s.problems.length)parts.push("Exercises: "+s.problems.slice(0,8).map(p=>p.q+(p.a?" => answer: "+p.a:(p.solved?" (solved in the lecture)":" (no answer given)"))).join(" | "));
+    if(s.points&&s.points.length)parts.push("Key points: "+s.points.slice(0,3).join(" | "));
+  }else parts.push(c.text.slice(0,Math.min(cap,500)));
+  return parts.join("\n").slice(0,cap);
+}
+function buildCtx(query,max){
+  const {files,chunks}=ctxPool();
+  if(!files.length)return {text:"",info:null};
+  const budget=max||DIGEST_MAX,per=Math.max(220,Math.floor(budget/Math.max(1,chunks.length)));
+  let dig=chunks.map(c=>digestOf(c,Math.max(per,c.kind==="exercise"?per*2:per))).join("\n\n");
+  if(dig.length>budget)dig=dig.slice(0,budget);
+  const ranked=query?chunks.map(c=>({c,s:score(c,query)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,PASS_N):[];
+  const pass=ranked.map(x=>`[${x.c.label}]\n${x.c.text.slice(0,PASS_MAX)}`).join("\n\n");
+  const lg=slang(),ph=SX[lg]||SX.en;
+  const text=`COURSE CONTEXT (the student's own uploaded lecture material; it stays on their device and is sent only with this request)
+Course: ${C.name||"(unnamed)"}
+Sections in use: ${chunks.map(c=>c.label).slice(0,12).join("; ")}${chunks.length>12?" …":""}
+DIGEST OF THE SECTIONS (titles, definitions, formulas, exercises with their answers):
+${dig}
+${pass?`MOST RELEVANT PASSAGES FOR THIS QUESTION:\n${pass}\n`:"(no passage matched this question; use the digest only)\n"}RULES FOR USING THE COURSE: prefer the lecture's notation, definitions and exercises. When you use something from it, say "${ph.yours}". If the question is NOT covered by this material, begin with "${ph.notIn}" and then answer as a general tutor. Never invent lecture content, page numbers or exercise numbers.`;
+  return {text,info:{files:files.map(f=>f.title||f.name),sections:chunks.length,passages:ranked.length}};
+}
+const chipText=info=>{
+  if(!C.files.some(f=>f.chunks.length))return "";
+  if(!CTX.on)return sx("off");
+  const i=info||(buildCtx("").info);if(!i)return sx("off");
+  const names=i.files.map(n=>n.replace(/:\s+/," · "));
+  return sx("use")+": "+(names.length>2?names.slice(0,2).join(", ")+" +"+(names.length-2):names.join(", "));
+};
+
+/* ---- session state ---- */
+const blankSS=()=>({q:"",tried:"",msgs:[],hints:[],helps:0,last:"",solved:false,starred:false,answer:"",stepsN:0,t:0});
+let SS=Object.assign(blankSS(),LS.get("bahrawy.stuck",{}));
+let LD={busy:false,q:SS.q};
 const lf=$("#ladderFeed");
-function rungs(){[1,2,3].forEach(i=>$("#r"+i).classList.toggle("on",LD.level>=i));$("#nextHint").disabled=LD.level>=3||LD.busy;$("#nextHint").textContent=LD.level===0?"First hint":LD.level>=3?"Hints used up":"Another hint";}
-function resetLadder(keepInputs){
-  LD={ex:"",att:"",hints:[],level:0,busy:false,q:""};lf.innerHTML="";$("#answerBox").hidden=true;$("#ladderArea").hidden=true;
-  if(!keepInputs){$("#ex").value="";$("#att").value="";}
+const saveSS=()=>LS.set("bahrawy.stuck",SS);
+const NORM=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(w=>w.length>2);
+const sim=(a,b)=>{const A=new Set(NORM(a)),B=new Set(NORM(b));if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.min(A.size,B.size);};
+const tidy=t=>String(t||"").replace(/\\\(|\\\)|\\\[|\\\]|\$/g,"").replace(/\\times/g,"×").replace(/\\div/g,"÷").replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,"($1)/($2)").replace(/\*\*|__|`/g,"").replace(/^#+\s*/gm,"").trim();
+const HINTRX=/^\s*(hint|a hint|help|more help|help me|i'?m stuck|im stuck|stuck|another hint|indice|un indice|aide|aide-moi|je suis bloqué|je suis bloquee|تلميح|ساعدني|مساعدة|مش فاهم|علقت|عالق)\s*[.!؟?]*\s*$/i;
+function numsIn(t){return (String(t).match(/\d+(?:\.\d+)?/g)||[]).map(Number);}
+function allowedNums(){
+  const base=new Set(numsIn([SS.q,SS.tried,...SS.msgs.filter(m=>m.r==="me").map(m=>m.t)].join(" ")));
+  const c=mathCheck(SS.q,"");if(c&&c.root!==null)base.add(Math.round(c.root*1e6)/1e6);
+  const arr=[...base];arr.forEach(a=>arr.forEach(b=>{[a+b,Math.abs(a-b),a*b].forEach(x=>base.add(Math.round(x*1e6)/1e6));if(b)base.add(Math.round(a/b*1e6)/1e6);}));
+  return base;
 }
-async function giveHint(level){
-  if(LD.busy) return; LD.busy=true;rungs();
-  const th=thinking(lf);
-  const tags={1:"A question to think about",2:"A reminder of the idea",3:"A hint on your exact step"};
-  const prior=LD.hints.map((h,i)=>`Hint ${i+1}: ${h}`).join("\n")||"(none yet)";
-  const ctx=`Exercise or concept: """${LD.ex}"""\nWhat the student tried so far: """${LD.att||"(nothing yet)"}"""\nHints already given:\n${prior}`;
-  const asks={
-   1:"Give ONE guiding question (max 2 sentences) that helps the student notice what is being asked and what they already know. Do not name the method. Do not give any part of the answer.",
-   2:"Give a short reminder of the key concept or rule behind this (2 to 3 sentences). If you use an example, use DIFFERENT numbers than the student's. Do not solve the student's exercise or state its answer.",
-   3:"The student is stuck on a specific step. If they wrote an attempt, find the exact point where their reasoning stops or goes wrong, name what they did right first, then hint ONLY at that step without doing it for them. If there is no attempt, hint at the very first step only. Never state the final answer or the result of the step. Max 3 sentences. Do not repeat earlier hints."
-  };
-  let text;
-  try{ text=await ask(ctx+"\n\nTASK: "+asks[level]+"\nReply with the hint only.",{tier:level===3?"default":"quick"}); }
-  catch(e){ text=(CANNED[LD.ex]&&CANNED[LD.ex][level-1])||T()["h"+level]; }
+/* the reply must stay on the student's problem: no other equation, no repeated hint */
+function replyProblem(text){
+  const hasQNums=numsIn(SS.q).length>0;
+  if(SS.hints.some(h=>sim(h,text)>0.8))return "repeat";
+  if(hasQNums&&!/example, not your problem|exemple, pas ton|مثال مش مسألتك/i.test(text)){
+    const ok=allowedNums();
+    for(const e of findEqs(text)){const ns=numsIn(e.text);if(ns.length>=2&&ns.filter(n=>!ok.has(n)).length>=2)return "foreign";}
+  }
+  return "";
+}
+const LEVELS=[
+ "FIRST HINT. Give the first useful hint for THIS exact question: in one sentence say what the student already has (their numbers), then the smallest first move as a question or nudge. Do not name the whole method and do not do any computation. If the student already wrote an attempt, start from their last line and say which one you are using.",
+ "MORE HELP, level 1 (the method). Continue from the student's last step: quote that step, then name the method in one sentence and say what to do next to THEIR numbers (for example 'subtract 5 from both sides'). Do not perform the computation and do not state the result.",
+ "MORE HELP, level 2 (the exact next step). Continue from the student's last step: quote it, then give the exact next operation on their line as an instruction. Do not state the resulting value.",
+ "MORE HELP, level 3 (almost there). Continue from the student's last step: quote it, then write the line they should end up writing with the result left blank (for example '2x = ___'). Do not fill the blank and do not give the final answer."
+];
+function transcript(){return SS.msgs.slice(-10).map(m=>(m.r==="me"?"Student: ":"Bahrawy: ")+m.t).join("\n")||"(none yet)";}
+function buildTurn(kind,text,codeCheck){
+  const cb=buildCtx(SS.q+" "+(text||SS.last||""));
+  const prior=SS.hints.map((h,i)=>`${i+1}. ${h}`).join("\n")||"(none yet)";
+  const lastLine=SS.last||SS.tried||"";
+  const lastSrc=SS.last?"the student's last message":SS.tried?"the student's first attempt":"the question itself (the student wrote nothing yet)";
+  let inst;
+  if(kind==="msg")inst=`The student just wrote a message (below). React to it according to your rules, using the CODE CHECK. ${codeCheck&&codeCheck.final&&!codeCheck.final.pass?"Start with what is wrong in one sentence and point at the exact line; ask for one small fix; do not repeat the whole method.":"If it is right but unfinished, name the right part and give only the one missing move. If it is a question, answer it using the student's numbers."} Do not give the final answer.`;
+  else inst=LEVELS[Math.min(SS.helps,3)];
+  const prompt=`SESSION STATE (kept by the app; it is the truth about this conversation)
+QUESTION, exactly as the student wrote it: """${SS.q}"""
+${SS.tried?`FIRST ATTEMPT WRITTEN WITH THE QUESTION: """${SS.tried}"""\n`:""}LAST STEP THE STUDENT REACHED (${lastSrc}): """${lastLine||SS.q}"""
+CONVERSATION SO FAR:
+${transcript()}
+HINTS ALREADY GIVEN (never repeat them; if the next idea is the same, go one level deeper):
+${prior}
+${text?`NEW MESSAGE FROM THE STUDENT: """${text}"""\n`:""}${codeCheck!==undefined?checkSignal(codeCheck)+"\n":""}${cb.text?cb.text+"\n":""}THIS TURN: ${inst}
+Write only the message for the student: no more than 80 words, no markdown.`;
+  return {prompt,info:cb.info};
+}
+async function tutorCall(kind,text,codeCheck,deeper){
+  let {prompt,info}=buildTurn(kind,text,codeCheck);
+  if(deeper)prompt+="\nIMPORTANT: "+deeper;
+  const raw=await ask(prompt,{tier:"default",ms:40000,sys:tutorSys()});
+  return {text:tidy(raw),info};
+}
+/* ---- rendering ---- */
+function addBot(text,{hint}={}){
+  SS.msgs.push({r:"bot",t:text});if(hint)SS.hints.push(text);saveSS();
+  const b=bubble(lf,text,{speak:false});
+  // no per-message simplify in the Stuck chat (Prompt 2)
+  return b;
+}
+function addMine(text){SS.msgs.push({r:"me",t:text});saveSS();mine(lf,text);}
+function setBusy(b){
+  LD.busy=b;$("#chatSend").disabled=b;$("#nextHint").disabled=b||SS.helps>=3||SS.solved;$("#checkWork").disabled=b;
+  $("#chatBar").classList.toggle("busy",b);
+}
+function refreshCtl(){
+  const done=SS.solved;
+  $("#ladderCtl").hidden=!SS.q||done;$("#chatBar").hidden=!SS.q||done||$("#tab-ladder").hidden;
+  $("#tab-ladder").classList.toggle("chatting",!!SS.q&&!done);
+  $("#nextHint").disabled=LD.busy||SS.helps>=3||done;
+  $("#nextHint").textContent=sx("more");$("#checkWork").textContent=sx("check");$("#resetLadder").textContent=sx("over");
+  $("#newQ").textContent=sx("newQ");$("#chatSend").setAttribute("aria-label",sx("send"));$("#chatIn").placeholder=sx("ph");
+  $("#chatDisc").textContent=sx("disc");$("#triedLink").textContent=sx("triedL");
+  const ct=chipText(LD.lastInfo);$("#ctxChip").hidden=!ct||!SS.q;$("#ctxChip").textContent=ct;
+}
+function showForm(show){
+  $("#stuckForm").hidden=!show;$("#stuckBar").hidden=show||!SS.q;$("#ladderArea").hidden=!SS.q;
+  if(SS.q)$("#qsum").textContent=SS.q.length>90?SS.q.slice(0,87)+"…":SS.q;
+}
+function doneCard(){
+  const area=$("#doneArea");area.replaceChildren();
+  const hints=SS.hints.length;
+  area.append(h("div",{class:"card",id:"doneCard",style:"border-color:var(--mint)"},
+    h("h3",{style:"font-size:20px",text:"✓ "+sx("card")}),
+    h("p",{class:"tiny",style:"margin:4px 0 0",text:sx("cq")}),h("p",{dir:"auto",style:"margin:0 0 6px",text:SS.q}),
+    h("p",{class:"tiny",style:"margin:4px 0 0",text:sx("ca")}),h("p",{dir:"auto",style:"margin:0 0 6px;font-weight:600",text:SS.answer}),
+    h("p",{class:"tiny",text:sx("cs",SS.stepsN,hints)}),
+    h("div",{class:"btns"},h("button",{class:"btn mint",id:"oneMore",text:sx("one"),onclick:oneMore}),h("button",{class:"btn ghost",id:"doneBtn",text:sx("done"),onclick:()=>{resetLadder();showTab("home");}}))));
+  area.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function markSolved(answer){
+  SS.solved=true;SS.answer=answer||SS.last;saveSS();
+  if(!SS.starred){SS.starred=true;saveSS();awardStar("task");}   // the only star in this flow
+  refreshCtl();doneCard();
+}
+async function oneMore(){
+  const b=$("#oneMore");b.disabled=true;let t="";
+  try{
+    const cb=buildCtx(SS.q);
+    t=tidy(await ask(`${cb.text?cb.text+"\n":""}ORIGINAL EXERCISE: """${SS.q}"""\nTASK: Write ONE new exercise of the same kind with different numbers (use the lecture's own style if course material is given). Give only the exercise statement, no hint and no solution.`,{tier:"quick",ms:30000,sys:tutorSys()}));
+  }catch(e){t="";}
+  b.disabled=false;
+  if(!t){$("#doneCard").append(h("div",{class:"hint-end mid",text:sx("newErr")}));return;}
+  $("#ex").value=t;startLadder();
+}
+function renderSS(){
+  lf.replaceChildren();
+  SS.msgs.forEach(m=>{if(m.r==="me"){const d=document.createElement("div");d.className="mine";d.textContent=m.t;d.dir="auto";lf.appendChild(d);}else{bubble(lf,m.t,{speak:false,scroll:false});}});
+  showForm(!SS.q);$("#doneArea").replaceChildren();if(SS.solved)doneCard();refreshCtl();
+}
+function resetLadder(){
+  SS=blankSS();saveSS();LD={busy:false,q:""};LD.lastInfo=null;
+  lf.replaceChildren();$("#doneArea").replaceChildren();$("#ex").value="";$("#att").value="";$("#triedBox").hidden=true;$("#triedLink").setAttribute("aria-expanded","false");$("#chatIn").value="";
+  showForm(true);refreshCtl();
+}
+/* a tutor turn with the checks: stays on the student's problem, never repeats */
+async function tutorTurn(kind,text,codeCheck){
+  setBusy(true);const th=thinking(lf);let r=null,err=null;
+  try{
+    r=await tutorCall(kind,text,codeCheck);
+    const bad=replyProblem(r.text);
+    if(bad){try{const r2=await tutorCall(kind,text,codeCheck,bad==="repeat"?"Your draft repeated an earlier hint. Go one level deeper: a new idea, still on the student's own numbers.":"Your draft used numbers from a different problem. Use ONLY the student's own equation and numbers.");if(!replyProblem(r2.text))r=r2;else if(bad==="repeat")r=null;}catch(e){}}
+  }catch(e){err=e;}
   th.remove();
-  LD.hints.push(text);LD.level=level;LD.busy=false;
-  const acts=[];
-  const hb=bubble(lf,text,{tag:`Rung ${level} · ${tags[level]}`,cls:"l"+level,acts});
-  attachSimplify(hb.p,hb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nWhat the student tried so far: """${LD.att||"(nothing yet)"}"""`});
-  if(level===3){const d=document.createElement("div");d.className="hint-end";d.textContent="That's the last rung. Try the step yourself, then tap “Check my thinking” and show me what you wrote.";lf.appendChild(d);}
-  rungs();
+  if(r&&r.info)LD.lastInfo=r.info;
+  let out=r&&r.text;
+  if(!out){   // offline or repeated: useful, honest fallback built from the student's own state
+    if(kind==="msg"&&codeCheck&&codeCheck.final&&!codeCheck.final.pass)out=sx("wrong",codeCheck.v,fmtN(codeCheck.final.value),codeCheck.final.l,codeCheck.final.r);
+    else if(kind==="msg"){setBusy(false);refreshCtl();return false;}   // nothing useful to say: the caller gives the text back to the student
+    else out=(CANNED[SS.q]&&CANNED[SS.q][Math.min(SS.helps,2)])||T()["h"+Math.min(SS.helps+1,3)];
+  }
+  addBot(out,{hint:kind!=="msg"});
+  setBusy(false);refreshCtl();
+  return !err;
 }
-function startLadder(){
+async function startLadder(){
   const ex=$("#ex").value.trim();
   if(!ex){$("#ex").focus();return;}
-  resetLadder(true);
-  LD.ex=ex;LD.att=$("#att").value.trim();
-  $("#ladderArea").hidden=false;rungs();
-  bubble(lf,(P.name?`${P.name}, `:"")+T().hello,{speak:false});
-  giveHint(1);
-  $("#ladderArea").scrollIntoView({behavior:"smooth"});
+  const tried=$("#att").value.trim();
+  SS=Object.assign(blankSS(),{q:ex,tried,last:"",t:Date.now()});saveSS();LD={busy:false,q:ex};
+  $("#ex").value="";$("#att").value="";$("#triedBox").hidden=true;$("#triedLink").setAttribute("aria-expanded","false");
+  lf.replaceChildren();$("#doneArea").replaceChildren();
+  showForm(false);addMine(tried?ex+"\n"+tried:ex);refreshCtl();
+  $("#chatIn").focus({preventScroll:true});
+  await tutorTurn("start","");
+  $("#chatIn").focus({preventScroll:true});
 }
+async function moreHelp(){
+  if(LD.busy||SS.solved)return;
+  if(SS.helps>=3){const d=h("div",{class:"hint-end",text:sx("nomore")});lf.append(d);d.scrollIntoView({block:"nearest"});return;}
+  SS.helps++;saveSS();await tutorTurn("more","");
+  if(SS.helps>=3){const d=h("div",{class:"hint-end",text:sx("nomore")});lf.append(d);d.scrollIntoView({behavior:"smooth",block:"nearest"});}
+}
+async function sendChat(){
+  if(LD.busy||SS.solved||!SS.q)return;
+  const inp=$("#chatIn"),text=inp.value.trim();if(!text)return;
+  $("#chatErr").hidden=true;
+  if(HINTRX.test(text)){inp.value="";inp.style.height="";return moreHelp();}
+  inp.value="";inp.style.height="";
+  SS.last=text;SS.stepsN++;addMine(text);
+  const chk=mathCheck(SS.q,text);
+  if(chk&&chk.final&&chk.final.pass&&!chk.badLines.length&&chk.linear){   // verified by code: no model needed
+    const v=`${chk.v} = ${fmtN(chk.final.value)}`;
+    addBot(sx("solved",v)+" "+sx("sub",chk.final.l,chk.final.r));markSolved(v);return;
+  }
+  const ok=await tutorTurn("msg",text,chk);
+  if(!ok){   // could not send: take the message back, keep the text in the box
+    SS.msgs.pop();SS.stepsN--;SS.last=SS.msgs.filter(m=>m.r==="me").slice(-1)[0]?.t||"";saveSS();
+    const mm=lf.querySelectorAll(".mine");if(mm.length)mm[mm.length-1].remove();
+    inp.value=text;$("#chatErr").hidden=false;$("#chatErr").textContent=sx("fail");
+  }
+}
+async function sendChatSafe(){
+  const inp=$("#chatIn"),keep=inp.value;
+  try{await sendChat();}catch(e){inp.value=keep;$("#chatErr").hidden=false;$("#chatErr").textContent=sx("fail");setBusy(false);}
+}
+/* when the AI is unreachable the reply is still shown (fallback), so a send never loses the text */
+$("#chatSend").onclick=sendChatSafe;
+$("#chatIn").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendChatSafe();}});
+$("#chatIn").addEventListener("input",e=>{const t=e.target;t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px";});
 $("#startLadder").onclick=startLadder;
-$("#nextHint").onclick=()=>{LD.att=$("#att").value.trim()||LD.att;giveHint(Math.min(LD.level+1,3));};
-$("#demoEx").onclick=()=>{$("#ex").value=DEMO_EX;$("#att").value="";startLadder();};
-$("#demoCon").onclick=()=>{$("#ex").value=DEMO_CON;$("#att").value="";startLadder();};
-$("#resetLadder").onclick=()=>{resetLadder(false);window.scrollTo({top:0,behavior:"smooth"});};
-
-$("#checkWork").onclick=async()=>{
-  if(LD.busy) return;
-  const att=$("#att").value.trim();
-  if(!att){$("#att").focus();$("#att").placeholder="Write what you tried here first, then tap Check my thinking.";$("#att").scrollIntoView({behavior:"smooth",block:"center"});return;}
-  LD.att=att;LD.busy=true;rungs();mine(lf,att);const th=thinking(lf);
-  let text;
-  try{
-    text=await ask(`Exercise or concept: """${LD.ex}"""\nStudent's attempt: """${att}"""\nHints given so far: ${LD.hints.join(" | ")||"none"}\n\nTASK: Analyse the attempt. First say, in one short sentence, what is right. Then find the exact point where the reasoning stops or goes wrong and give ONE hint on that point only, without fixing it for them and without stating the final answer. If everything so far is correct, say so and tell them what the next small step is, without doing it. Max 4 sentences.`,{tier:"default"});
-  }catch(e){ text=T().check; }
-  th.remove();LD.busy=false;rungs();
-  const cb=bubble(lf,text,{tag:"Looking at your thinking",cls:"l3"});awardStar("reflect");
-  attachSimplify(cb.p,cb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nStudent's attempt: """${att}"""`});
+$("#nextHint").onclick=moreHelp;
+$("#checkWork").onclick=()=>{if(!$("#chatIn").value.trim()){$("#chatIn").focus();return;}sendChatSafe();};
+$("#resetLadder").onclick=()=>{resetLadder();window.scrollTo({top:0,behavior:"smooth"});};
+$("#newQ").onclick=()=>{resetLadder();window.scrollTo({top:0,behavior:"smooth"});$("#ex").focus();};
+$("#demoEx").onclick=()=>{$("#ex").value=DEMO_EX;startLadder();};
+$("#demoCon").onclick=()=>{$("#ex").value=DEMO_CON;startLadder();};
+$("#triedLink").onclick=()=>{const b=$("#triedBox");b.hidden=!b.hidden;$("#triedLink").setAttribute("aria-expanded",String(!b.hidden));if(!b.hidden)$("#att").focus();};
+/* the course chip: shows what is really sent; tap to switch lectures or turn it off */
+$("#ctxChip").onclick=()=>{
+  const box=$("#ctxPick");if(!box.hidden){box.hidden=true;return;}
+  box.replaceChildren();
+  const on=h("input",{type:"checkbox",id:"ctxOn"});on.checked=CTX.on;
+  on.onchange=()=>{CTX.on=on.checked;saveCtx();refreshCtl();renderFocusChip();};
+  box.append(h("div",{class:"switch"},on,h("label",{for:"ctxOn",text:sx("pick")})));
+  C.files.filter(f=>f.chunks.length).forEach(f=>{
+    const cb=h("input",{type:"checkbox","aria-label":f.title||f.name});const cur=ctxPool().files.map(x=>x.id);cb.checked=cur.includes(f.id);
+    cb.onchange=()=>{const ids=C.files.filter(x=>x.chunks.length&&(x.id===f.id?cb.checked:(CTX.files?CTX.files.includes(x.id):ctxPool().files.some(y=>y.id===x.id)))).map(x=>x.id);CTX.files=ids;CTX.on=ids.length>0||CTX.on;saveCtx();refreshCtl();renderFocusChip();};
+    box.append(h("div",{class:"sec"},cb,h("div",{class:"t",dir:"auto",text:f.title||f.name})));
+  });
+  box.append(h("div",{class:"btns"},h("button",{class:"btn ghost",style:"min-height:44px",text:sx("offT"),onclick:()=>{CTX.on=false;saveCtx();box.hidden=true;refreshCtl();renderFocusChip();}})));
+  box.hidden=false;
 };
-
-$("#quickQ").onclick=async()=>{
-  if(LD.busy) return;LD.busy=true;rungs();const th=thinking(lf);
-  let text;
-  try{
-    text=await ask(`Exercise or concept: """${LD.ex}"""\nStudent's attempt: """${LD.att||"(none)"}"""\n\nTASK: Write ONE short comprehension question about the current step or the key idea, to check the student really understands it (not just copied it). One sentence, no answer, no hint.`);
-  }catch(e){ text=(LD.ex===DEMO_EX)?"In your own words: why do we do the same thing to both sides of an equation?":(LD.ex===DEMO_CON?"In your own words: if the slope is bigger, what is different about the line?":T().quick); }
-  th.remove();LD.busy=false;LD.q=text;rungs();
-  bubble(lf,text,{tag:"Quick check",cls:"ok"});
-  $("#answerBox").hidden=false;$("#ans").value="";$("#ans").focus();
-};
-$("#sendAns").onclick=async()=>{
-  const a=$("#ans").value.trim();if(!a||LD.busy) return;
-  LD.busy=true;rungs();mine(lf,a);$("#answerBox").hidden=true;const th=thinking(lf);
-  let text;
-  try{
-    text=await ask(`Exercise or concept: """${LD.ex}"""\nQuestion asked: """${LD.q}"""\nStudent's answer: """${a}"""\n\nTASK: React to the answer in 2 to 3 sentences. Say what is right. If something is off, correct it gently with a nudge, not a lecture. Do not solve their exercise. End by encouraging the next small step.`);
-  }catch(e){ text=T().fb; }
-  th.remove();LD.busy=false;rungs();
-  const fbb=bubble(lf,text,{tag:"Feedback",cls:"ok"});
-  attachSimplify(fbb.p,fbb.b,{noAnswer:true,ctx:`Exercise or concept the student is working on: """${LD.ex}"""\nQuestion asked: """${LD.q}"""\nStudent's answer: """${a}"""`});
-};
+function renderFocusChip(){const el=$("#focusChip");if(!el)return;const t=chipText();el.hidden=!t;el.textContent=t;}
+$("#focusChip").onclick=()=>{CTX.on=!CTX.on;saveCtx();renderFocusChip();refreshCtl();};
+function practice(c){
+  $("#ex").value=c.text.slice(0,1500);showTab("ladder");startLadder();
+  const sl=srcLine(c.label,ulang(c.text));if(sl)lf.append(sl);
+}
+function practiceText(t,label){$("#ex").value=t.slice(0,1500);showTab("ladder");startLadder();const sl=label?srcLine(label,ulang(t)):null;if(sl)lf.append(sl);}
 
 /* ============================================================
    FOCUS SESSION
@@ -906,7 +1267,8 @@ async function note(kind){
     distracted:`The student says they got distracted. Welcome them back with no shame, give ONE tiny action to re-enter the step. Max 2 sentences. Spoken line can be empty.`
   };
   try{
-    const raw=await ask(base+"\nTASK: "+asks[kind]+`\nReturn ONLY JSON: {"screen":"...","spoken":"..."}`);
+    const cx=(kind==="stuck"||kind==="micro")?buildCtx(S.task+" "+step,2500):{text:""};
+    const raw=await ask((cx.text?cx.text+"\n":"")+base+"\nTASK: "+asks[kind]+`\nReturn ONLY JSON: {"screen":"...","spoken":"..."}`);
     const j=parseJSON(raw);
     if(j&&j.screen) return {screen:String(j.screen),spoken:String(j.spoken||"")};
   }catch(e){}
@@ -984,7 +1346,8 @@ $("#splitBtn").onclick=async(e)=>{
   const task=$("#task").value.trim();if(!task){$("#task").focus();return;}
   const b=e.currentTarget;b.disabled=true;const old=b.textContent;b.textContent="Thinking…";
   try{
-    const raw=await ask(`The student wants to work on: """${task}"""\nTASK: Split this into 3 to 5 tiny concrete steps, each doable in under 10 minutes, each starting with a verb. Return ONLY the steps, one per line, no numbering, no extra text.`,{tier:"quick"});
+    const cb=buildCtx(task);
+    const raw=await ask(`${cb.text?cb.text+"\n":""}The student wants to work on: """${task}"""\nTASK: Split this into 3 to 5 tiny concrete steps, each doable in under 10 minutes, each starting with a verb. ${cb.text?"Build the steps from the course sections above: name the section in the first step, and use the lecture's own exercises (copied exactly) as steps where they fit. Never invent lecture content or exercises. ":""}Return ONLY the steps, one per line, no numbering, no extra text.`,{tier:cb.text?"default":"quick",ms:cb.text?30000:15000});
     const lines=raw.split("\n").map(s=>s.replace(/^[\s\-\*\d\.\)]+/,"").trim()).filter(Boolean).slice(0,6);
     $("#stepsIn").value=lines.join("\n");
   }catch(err){ $("#stepsIn").value=T().splits.join("\n"); }
@@ -1440,6 +1803,7 @@ async function refreshStorage(){
   el.textContent=xs("libCount",lg,C.files.length,MAX_FILES)+". "+t;el.dir="auto";
 }
 function afterCourseLoad(){
+  if(window.__stuckReady){setTimeout(()=>{renderSS();renderFocusChip();},0);}
   C.files.forEach(normFile);
   C.files.forEach(f=>{if(f.status==="reading"||f.status==="structuring")f.status="paused";});   // interrupted: can be continued
   SEL=new Set(allChunks().map(c=>c.id));
@@ -1760,9 +2124,10 @@ async function addFiles(files){
   }finally{JOB.busy=false;}
   persist();renderLibrary();
 }
-$("#cFile").onchange=async e=>{const fs=[...e.target.files];e.target.value="";await addFiles(fs);};
+$("#cFile").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!needConsent())return;await addFiles(fs);};
 $("#cAddPaste").onclick=async()=>{
   const t=$("#cPaste").value.trim();if(!t){$("#cPaste").focus();return;}
+  if(!needConsent())return;
   if(JOB.busy){cstat(xs("busy",ulang("")));return;}
   const kind=$("#cKind").value,name=(kind==="exercise"?"Pasted exercises":"Pasted lecture")+" "+(C.files.length+1);
   const rec={id:uid(),name,title:name,kind,sig:"",size:t.length,status:"structuring",chunks:[],pages:[],pageCount:0,chars:t.length,addedAt:Date.now(),cov:null,walk:null};
@@ -1928,17 +2293,11 @@ function selCount(){const n=allChunks().filter(c=>SEL.has(c.id)).length;$("#selC
 function setSel(fn){SEL=new Set(allChunks().filter(fn).map(c=>c.id));renderLibrary();$("#libCard details").open=true;}
 $("#selAll").onclick=()=>setSel(()=>true);$("#selNone").onclick=()=>setSel(()=>false);
 $("#selLec").onclick=()=>setSel(c=>c.kind==="lecture");$("#selEx").onclick=()=>setSel(c=>c.kind==="exercise");
-function practice(c){
-  $("#ex").value=c.text.slice(0,1500);$("#att").value="";showTab("ladder");startLadder();
-  const sl=srcLine(c.label,ulang(c.text));if(sl)lf.append(sl);
-}
-function practiceText(t,label){$("#ex").value=t.slice(0,1500);$("#att").value="";showTab("ladder");startLadder();const sl=label?srcLine(label,ulang(t)):null;if(sl)lf.append(sl);}
-
 /* --- retrieval helpers --- */
 function selChunks(){return allChunks().filter(c=>SEL.has(c.id));}
 function score(c,q){
   const words=(q.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]);const t=(c.text+" "+recText(c)).toLowerCase();let s=0;
-  words.forEach(w=>{if(t.includes(w))s+=1+Math.min(3,(t.split(w).length-1)*0.2);});return s;
+  words.forEach(w=>{const st=w.length>4?w.replace(/(es|s|ing|ed)$/,""):w,k=t.includes(w)?w:(st.length>=4&&t.includes(st)?st:"");if(k)s+=1+Math.min(3,(t.split(k).length-1)*0.2);});return s;
 }
 function evenly(chunks,max){
   const tot=chunks.reduce((a,c)=>a+c.text.length,0);if(tot<=max)return chunks;
@@ -2075,7 +2434,8 @@ async function runAsk(scope,ta,area){
   if(!j.found||!String(j.answer||"").trim()||!srcs.length){area.append(h("div",{class:"hint-end mid",dir:"auto",text:xs("askNF",lg)}));return;}
   void labels;
   const card=h("div",{class:"card"});const p=h("p",{dir:"auto",style:"margin:0;white-space:pre-wrap",text:String(j.answer)});
-  card.append(p,srcLine(srcs,lg));area.append(card);
+  const lects=[...new Set(top.filter(c=>srcs.includes(c.label)).map(c=>{const f=fileOf(c);return f?(f.title||f.name):"";}).filter(Boolean))];
+  card.append(p,srcLine(srcs,lg),h("div",{class:"srcline",dir:"auto"},h("b",{text:({en:"Lecture",fr:"Cours",ar:"المحاضرة"}[lg]||"Lecture")+": "}),lects.join(" · ")));area.append(card);
   attachSimplify(p,card,{multi:true,ctx:`The student asked about their lecture: ${q}\nThis is the answer built from their own material:`});
   card.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
@@ -2551,6 +2911,84 @@ $("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="da
 setTheme(LS.get("bahrawy.theme","dark"));
 
 /* ---------- boot ---------- */
+window.__stuckReady=true;
+/* ============================================================
+   POLICIES, CONSENT, FOOTER
+   ============================================================ */
+const POL_DATE="28 November 2026";
+const CONTACT_EMAIL="";   // put the team's contact email here; it is shown on the Privacy page
+const POL={
+ privacy:{t:"Privacy policy",b:[
+  ["What Bahrawy stores",["Your course files (the text read from them), your notes and plans, flashcard decks, quiz and mock exam results, your stars, your name and your preferences (language, tone), and the current Stuck conversation."]],
+  ["Where it is stored",["On this device only, in your browser's own storage (IndexedDB and localStorage). Bahrawy has no accounts and no server database. Nothing you add is kept on a Bahrawy server."]],
+  ["What leaves your device",["When you ask for help, Bahrawy sends the text of your question and the relevant parts of your course (a short digest and a few passages, or the page images you chose to read with AI vision) to an AI provider, only to produce the answer. The request goes through Bahrawy's own function, which forwards it and does not keep it or write its content to any log.","The AI provider that answers can be Google (Gemini), OpenRouter and the model companies behind it, or Anthropic (Claude), depending on availability. Each provider's own terms apply to the request it receives. On some free plans a provider may use submitted text to improve its own products. Do not upload anything you would not want a provider to process."]],
+  ["What Bahrawy does not do",["It does not sell your data, show ads, build a profile of you, or train its own models on your files."]],
+  ["How long it is kept",["Until you remove it or clear this site's data. Bahrawy never deletes your course on its own."]],
+  ["How to delete it",["Course > What I have from you > Remove deletes a file. Course > Delete removes a whole course. Clearing this site's data in your browser settings removes everything, including your name, stars and decks."]],
+  ["Age",["Bahrawy is for people aged 13 or over. If you are under 18, ask a parent or guardian before you upload files."]],
+  ["Contact",[CONTACT_EMAIL?`Questions or requests about your data: ${CONTACT_EMAIL}.`:"Questions or requests about your data: ask the Bahrawy team who gave you this link. Everything is on your device, so you can also delete it yourself at any time."]]
+ ]},
+ terms:{t:"Terms of use",b:[
+  ["A study aid",["Bahrawy helps you study. It does not replace your teachers, your course, your textbook or your own work. If you feel overwhelmed, talk to a teacher, a friend or your university's student support."]],
+  ["AI answers can be wrong",["Answers, hints and quizzes are written by AI. Check them against your own material before you rely on them. Bahrawy gives no guarantee of marks, grades or results."]],
+  ["Your files",["You must own the files you upload or have the right to use them for studying. Do not upload other people's private material, anything illegal or harmful, or anything you are not allowed to share."]],
+  ["Acceptable use",["Use Bahrawy to learn. Do not use it to break the law, to hurt or harass anyone, to cheat in an exam where this is not allowed, or to try to break or overload the service."]],
+  ["Age and consent",["You must be 13 or older. If you are under 18, a parent or guardian must agree to these Terms and the Privacy policy before you upload files."]],
+  ["The service can change",["Bahrawy is provided as it is and can change or stop at any time. Features may be limited by the free plans of the services it uses."]],
+  ["Changes to these terms",["If these terms change, the date at the top changes too."]]
+ ]},
+ how:{t:"How Bahrawy works",b:[
+  ["On your device",["Your courses, notes and decks live in your browser. The page works from your device; there is no Bahrawy account."]],
+  ["When you ask for help",["The app sends your question, plus a short digest of the lectures you chose and the three most relevant passages, to one AI model through Bahrawy's function. The answer comes back and is shown to you. The function keeps nothing."]],
+  ["Staying with your material",["When your course is in use, answers say \"from your lecture\" when they use it, and say so when something is not in it. You can switch the course off, or choose lectures, with the small \"Using\" chip."]],
+  ["What AI can and cannot do",["It can explain, hint and quiz. It can make mistakes. Maths answers are also checked by the app itself where possible, but you stay in charge: check against your course."]],
+  ["Hints, not answers",["Bahrawy is built to help you start and get unstuck in small steps, so you solve the problem yourself."]]
+ ]}
+};
+let PREVTAB="home";
+function showPolicies(which){
+  const cur=["home","ladder","focus","course","me"].find(k=>!$("#tab-"+k).hidden);if(cur)PREVTAB=cur;
+  ["home","ladder","focus","course","me"].forEach(k=>{$("#tab-"+k).hidden=true;$("#n-"+k).setAttribute("aria-selected","false");});
+  $("#chatBar").hidden=true;
+  const p=$("#tab-policies");p.hidden=false;p.replaceChildren();
+  const tabs=h("div",{class:"btns",style:"margin-top:0"},...Object.entries(POL).map(([k,v])=>h("button",{class:"btn "+(k===which?"":"soft"),"aria-pressed":String(k===which),"data-pol":k,style:"min-height:44px",text:v.t,onclick:()=>showPolicies(k)})));
+  const d=POL[which]||POL.privacy;
+  p.append(h("div",{class:"card"},h("h2",{text:d.t}),h("p",{class:"tiny",text:"Last updated: "+POL_DATE}),tabs),
+    h("div",{class:"card",id:"polBody"},...d.b.flatMap(([hd,ps])=>[h("h3",{style:"font-size:18px;margin:14px 0 4px",text:hd}),...ps.map(t=>h("p",{style:"margin:0 0 8px",text:t}))])),
+    h("div",{class:"btns"},h("button",{class:"btn ghost",id:"polBack",style:"min-height:44px",text:"Back",onclick:()=>{$("#tab-policies").hidden=true;showTab(PREVTAB);}})));
+  window.scrollTo({top:0});
+}
+/* the footer line, on every screen */
+function addFooters(){
+  document.querySelectorAll("main .panel").forEach(p=>{
+    if(p.querySelector(":scope > .footline"))return;
+    const f=h("p",{class:"footline tiny"});
+    [["privacy","Privacy"],["terms","Terms"],["how","How Bahrawy works"]].forEach(([k,l],i)=>{if(i)f.append(" · ");f.append(h("button",{class:"linkbtn","data-pol":k,text:l,onclick:()=>showPolicies(k)}));});
+    p.append(f);
+  });
+}
+/* consent before the first upload; browsing is never blocked */
+const CONSENT_KEY="bahrawy.consent";
+const hasConsent=()=>!!LS.get(CONSENT_KEY,null);
+function renderConsent(){
+  const c=LS.get(CONSENT_KEY,null),box=$("#consentBox");box.replaceChildren();
+  if(c){box.append(h("p",{class:"tiny",style:"margin:0 0 8px",text:"✓ You accepted the Terms and Privacy policy on "+new Date(c.t).toLocaleDateString()+". "}));return;}
+  const cb=h("input",{type:"checkbox",id:"consentCb"});
+  cb.onchange=()=>{if(cb.checked){LS.set(CONSENT_KEY,{t:Date.now(),v:1});renderConsent();}};
+  box.append(h("div",{class:"switch",style:"align-items:flex-start;margin:0 0 8px"},cb,
+    h("label",{for:"consentCb",style:"margin:0"},"I have the right to upload this file and I accept the ",h("button",{class:"linkbtn","data-pol":"terms",text:"Terms",onclick:e=>{e.preventDefault();showPolicies("terms");}})," and ",h("button",{class:"linkbtn","data-pol":"privacy",text:"Privacy policy",onclick:e=>{e.preventDefault();showPolicies("privacy");}}),". I am 13 or older (under 18: a parent or guardian agrees).")));
+}
+function needConsent(e){
+  if(hasConsent())return true;
+  if(e)e.preventDefault();
+  const cb=$("#consentCb");if(cb){cb.focus();cb.scrollIntoView({behavior:"smooth",block:"center"});}
+  cstat("Please tick the box about the Terms and Privacy policy first. You can still look around without it.");
+  return false;
+}
+$("#cFile").addEventListener("click",needConsent);
+renderConsent();addFooters();
+
+(()=>{const f=()=>{const n=document.querySelector("nav");if(n)document.documentElement.style.setProperty("--navh",n.offsetHeight+"px");};f();addEventListener("resize",f);setTimeout(f,300);})();
 renderPersonaForm();
 setSound(false);
 renderHome();

@@ -169,3 +169,18 @@ So the first thing to do after deploying is Part 4 and the checklist, with real 
 
 ### Budget notes (prices checked 27 Nov 2026, see the final report)
 Haiku 5.5: $0.10 in / $0.50 out per million tokens up to 100,000 prompt tokens ($0.50 / $2.50 above). Sonnet 5.5: $2 in / $10 out. The app never sends more than about 55,000 characters in one request, processes each lecture once and reuses the stored records. Open the hidden request counter by tapping the Bahrawy logo 5 times (or add `?debug=1` to the address). It counts on that device only; set a spend limit in the Anthropic console as the real safety net.
+
+---
+
+## Round 2 update (Stuck chat, memory, verification, course link, policies)
+
+- **Stuck is now a chat.** Real reply box above the bottom tabs (Enter sends, Shift+Enter = new line). The form collapses to a "New question" button after "Help me start".
+- **One "More help" button** (nudge → method → exact next step). Typing "hint" or "I'm stuck" does the same. No ladder, no per-message duplicate buttons.
+- **Memory.** The question, every student message, last step and hints given are sent with each request (kept in this browser; resumes after a tab switch). Hints are never repeated.
+- **Verification in code.** `mathCheck()` (no `eval`) checks equations by substitution and passes a CODE CHECK to the tutor. Correct answer = one plain line + a completion card + one star. Stars only when solved or a focus session is completed.
+- **Course link.** Stuck and Focus calls carry course name, sections, a compact digest and the top 3 matching passages. A "Using: …" chip shows what is sent and lets the student switch it off. Files stay on the device.
+- **Policies.** Privacy, Terms and How Bahrawy works (footer on every tab and in the Bahrawy tab), consent checkbox at first upload, AI disclaimer under Stuck/Focus input.
+- **Tutor system prompt** lives in `tutorSys()` in `index.html`.
+
+**Before publishing:** set `CONTACT_EMAIL` in `index.html` (it is empty), and review the policy wording with your team.
+**Known limits:** retrieval is keyword scoring (no embeddings); policy pages are English only; code verification covers one-variable equations; all testing used a mock AI, so run `TEST_CHECKLIST_ROUND2.md` on the real site.
