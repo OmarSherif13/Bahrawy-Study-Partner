@@ -32,3 +32,11 @@
 
 ## Languages
 - [ ] Switch EN / FR / AR: Stuck chat phrases and tutor replies follow the language (policies stay English).
+
+## Reply guards (run once with the REAL AI)
+- [ ] English question, More help x3: four different hints, all English, each 3 sentences or fewer.
+- [ ] Arabic question, More help x3: all Arabic (technical terms in English are fine).
+- [ ] Switch language mid-chat (type a full English sentence in an Arabic chat): the next reply is English.
+- [ ] Double-tap More help fast: one reply only.
+- [ ] If a hint ever repeats, the student never sees it; at worst they see "Try the next step yourself and tap Check my thinking."
+- [ ] Replies are not cut off mid-sentence (the 150-token cap). If they are, raise `GUARD.tokens` in `index.html`.

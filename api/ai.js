@@ -146,7 +146,9 @@ function parseRequest(raw) {
       images.push({ mime: im.mime, data: im.data });
     }
   }
-  return { messages, tier, images };
+  // optional output cap for short replies (the Stuck and Focus tutor); never trusted beyond 2048
+  const maxTokens = Number.isInteger(b.maxTokens) ? Math.min(2048, Math.max(40, b.maxTokens)) : 0;
+  return { messages, tier, images, maxTokens };
 }
 
 /* ----------------------------------------- structured-answer expectations */
@@ -273,7 +275,7 @@ async function callGemini(cfg, model, req, timeoutMs, structured) {
     parts.push({ text: m.content });
     return { role: m.role === "assistant" ? "model" : "user", parts };
   });
-  const generationConfig = { temperature: structured ? 0.4 : 0.7, maxOutputTokens: structured ? 8192 : 2048 };
+  const generationConfig = { temperature: structured ? 0.4 : 0.7, maxOutputTokens: structured ? 8192 : (req.maxTokens ? req.maxTokens + 512 : 2048) };   // +512: thinking models count their reasoning against this limit
   if (structured) generationConfig.responseMimeType = "application/json";
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
   const r = await post(url, { "Content-Type": "application/json", "x-goog-api-key": cfg.geminiKey }, { contents, generationConfig }, timeoutMs);
@@ -301,7 +303,7 @@ async function callOpenRouter(cfg, model, req, timeoutMs, structured, referer) {
     }
     return { role: m.role, content: m.content };
   });
-  const body = { model, messages, max_tokens: structured ? 6000 : 1500, temperature: structured ? 0.4 : 0.7 };
+  const body = { model, messages, max_tokens: structured ? 6000 : (req.maxTokens || 1500), temperature: structured ? 0.4 : 0.7 };
   if (cfg.denyCollect) body.provider = { data_collection: "deny" };
   const headers = { "Content-Type": "application/json", Authorization: "Bearer " + cfg.orKey, "X-Title": "Bahrawy" };
   if (referer) headers["HTTP-Referer"] = referer;
@@ -333,7 +335,7 @@ async function callClaude(cfg, model, req, timeoutMs, structured) {
     }
     return { role: m.role, content: m.content };
   });
-  const body = { model, max_tokens: structured ? 8000 : 2000, messages };
+  const body = { model, max_tokens: structured ? 8000 : (req.maxTokens || 2000), messages };
   const headers = { "Content-Type": "application/json", "x-api-key": cfg.claudeKey, "anthropic-version": "2023-06-01" };
   const r = await post("https://api.anthropic.com/v1/messages", headers, body, timeoutMs);
   if (r.status !== 200) {

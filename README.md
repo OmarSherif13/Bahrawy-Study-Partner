@@ -184,3 +184,12 @@ Haiku 5.5: $0.10 in / $0.50 out per million tokens up to 100,000 prompt tokens (
 
 **Before publishing:** set `CONTACT_EMAIL` in `index.html` (it is empty), and review the policy wording with your team.
 **Known limits:** retrieval is keyword scoring (no embeddings); policy pages are English only; code verification covers one-variable equations; all testing used a mock AI, so run `TEST_CHECKLIST_ROUND2.md` on the real site.
+
+## Round 3 update: reply guards (Stuck and Focus)
+
+Every tutor reply is checked in code before it is shown:
+- **No repeats.** Word overlap above 70% with any earlier tutor reply (or a repeated hint) hides the reply. The AI is called once more with "Your last reply repeated an earlier one. Give only a new idea that moves the student forward." If it still repeats, the student sees "Try the next step yourself and tap Check my thinking." (not stored as a hint). More help ignores a second tap while a reply is loading.
+- **Language lock.** Every call says "Reply only in Arabic/English (French if the profile is French), matching the student's last message. Never switch language." A message with only numbers uses the earlier messages, then the question. A mixed message uses the question's language. A reply in the wrong script is retried once, then replaced by the fallback in the right language.
+- **Length cap.** `maxTokens: 150` is sent to the server (`api/ai.js` accepts 40–2048; Gemini gets +512 because thinking models count reasoning against the limit). Prompt line: "One idea per reply, maximum 3 sentences." Replies over 3 sentences are trimmed to 3.
+- The tutor system prompt has the new "Before replying, check…" line.
+Focus (Stuck / tiny-move / reminder notes) uses the same guards; when a Focus note repeats, the existing offline line is shown instead.

@@ -71,7 +71,7 @@
       res = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: messages, tier: tier, images: images }),
+        body: JSON.stringify({ messages: messages, tier: tier, images: images, maxTokens: opts.maxTokens || undefined }),
         signal: opts.signal
       });
     } catch (e) {
@@ -603,12 +603,12 @@ YOUR PERSONALITY: ${P.about} Traits: ${P.traits.join(", ")||"warm"}.${P.egypt?" 
 HOW YOU HELP: keep every reply short (under 60 words unless told otherwise), one idea at a time, one question at a time, plain words, no walls of text. Never shame or scold. Celebrate small steps. Never give the final answer to an exercise and never complete the key computation for the student: if they ask for the answer, kindly say no and offer the next smaller step instead. You are a complement to teachers, not a replacement. No markdown headings or bullet lists; plain sentences.
 LANGUAGE: reply in ${lang}.`;
 }
-async function ask(prompt,{tier="quick",ms=15000,sys:sysText}={}){
+async function ask(prompt,{tier="quick",ms=15000,sys:sysText,maxTokens}={}){
   if(!sample||aiDead) throw {code:"unavailable"};
   if(prompt.length>55000){toast(xs("tooBigReq",ulang("")));throw {code:"too_big"};}
   try{
     const r=await Promise.race([
-      sample([{role:"user",content:(sysText||sys())+"\n\n"+prompt}],{modelTier:tier,cache:false}),
+      sample([{role:"user",content:(sysText||sys())+"\n\n"+prompt}],{modelTier:tier,cache:false,maxTokens}),
       new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))
     ]);
     const t=(r&&r.text||"").trim(); if(!t) throw {code:"empty"}; return t;
@@ -798,6 +798,9 @@ const SX={
   yours:"من محاضرتك",notIn:"ده مش في المحاضرة اللي رفعتها"}
 };
 const slang=()=>P.lang!=="auto"&&R[P.lang]?P.lang:detectLang((SS&&SS.q)||$("#ex").value||"");
+SX.en.dupfb=`Try the next step yourself and tap ${SX.en.check}.`;
+SX.fr.dupfb=`Essaie l'étape suivante toi-même, puis touche « ${SX.fr.check} ».`;
+SX.ar.dupfb=`جرّب الخطوة الجاية بنفسك وبعدين دوس على «${SX.ar.check}».`;
 const sx=(k,...a)=>{const v=(SX[slang()]||SX.en)[k];return typeof v==="function"?v(...a):v;};
 
 /* ---- a small, safe maths checker (no eval): parses equations, tests values by substitution ---- */
@@ -891,7 +894,8 @@ function checkSignal(c){
 
 /* ---- the tutor's system prompt ---- */
 function tutorSys(){
-  const lang=P.lang==="auto"?"the language the student writes in (Egyptian Arabic, English or French)":P.lang==="ar"?"Egyptian Arabic (technical terms, symbols and units stay in English)":LANGN[P.lang];
+  const lang0=P.lang==="auto"?"the language the student writes in (Egyptian Arabic, English or French)":P.lang==="ar"?"Egyptian Arabic (technical terms, symbols and units stay in English)":LANGN[P.lang];
+  const lang=`the language in the LANGUAGE LOCK line of each message (never switch); if that line is missing: ${lang0}`;
   return `You are Bahrawy, a patient study partner for an undergraduate student in Egypt. ${P.about} Traits: ${P.traits.join(", ")||"warm"}.${P.name?` The student's name is ${P.name}; use it sparingly.`:""}
 Your single goal in every conversation: the student solves the problem in front of them, with the fewest possible steps, and understands why. Not to look clever, not to cover the topic, not to finish fast. One problem, one step at a time, until they get there.
 Before you write anything, do these three checks silently:
@@ -900,7 +904,7 @@ Before you write anything, do these three checks silently:
 3. What is the smallest next move that gets them past that point?
 Then write one message that does only that. Rules for the message:
 - Use the student's own numbers and their own last line. Never switch to another example as if it were their problem.
-- One idea per message. Two to four short sentences. Under 80 words unless they ask for more.
+- One idea per message. One to three short sentences (never more than three). Under 80 words.
 - Reply in ${lang}. When you write Arabic, use Egyptian Arabic with technical terms, symbols and units in English, Arabic words in Arabic letters, and no Latin letters inside Arabic words.
 - Write math as plain text the phone can show: "2x = 12", "x = 6", "divide by 2". Never leave dollar signs, LaTeX or asterisks in the message. No ASCII boxes or diagrams.
 - Ask at most one question, and make it a question the student can answer in one line.
@@ -914,6 +918,7 @@ Then write one message that does only that. Rules for the message:
 Track the session and never lose it: the question, every line the student wrote, the hints you already gave, and what remains. Never repeat a hint; go one level deeper instead. If the student asks for a hint, continue from their last step, not from the start of the problem.
 When the problem is solved: say it in one plain line ("That's it, x = 6"), then stop. Do not add a new question, a new topic or a pep talk. The app shows the completion card; your job ends there.
 Keep the student on their own goal. If they drift to another topic, note it in one line and ask whether to park it, then return to the problem in front of them. Do not turn one exercise into a lecture, and do not stack extra practice on them unless they ask for it.
+Before replying, check that your reply is new, moves the student one step forward, stays on the current question, and matches the student's language. If the answer is correct (verified by substitution), say so and stop.
 Improve your own answer before sending: reread it once and fix anything that (a) does not use their numbers, (b) repeats a hint already given, (c) states something you did not verify, or (d) adds a step they do not need yet. Then send. Reply with the message only.`;
 }
 
@@ -973,6 +978,35 @@ const lf=$("#ladderFeed");
 const saveSS=()=>LS.set("bahrawy.stuck",SS);
 const NORM=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(w=>w.length>2);
 const sim=(a,b)=>{const A=new Set(NORM(a)),B=new Set(NORM(b));if(!A.size||!B.size)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.min(A.size,B.size);};
+/* ============================================================
+   REPLY GUARDS (Stuck and Focus): no repeats, language lock, length cap
+   ============================================================ */
+const GUARD={maxSent:3,dupAt:0.7,tokens:150};
+const toks=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").split(/\s+/).filter(Boolean);
+function overlap(a,b){const A=new Set(toks(a)),B=new Set(toks(b));if(A.size<3||B.size<3)return 0;let n=0;A.forEach(w=>{if(B.has(w))n++;});return n/Math.min(A.size,B.size);}
+const dupOf=(text,prev)=>(prev||[]).some(p=>overlap(p,text)>GUARD.dupAt);
+const replySentences=t=>String(t||"").split(/(?<=[.!?؟…])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
+function capLen(t){const sn=replySentences(t);return sn.length>GUARD.maxSent?sn.slice(0,GUARD.maxSent).join(" "):String(t||"").trim();}
+function scriptOf(s){let ar=0,la=0;String(s||"").split(/\s+/).forEach(w=>{if(/[؀-ۿ]/.test(w))ar++;else if(/[A-Za-zÀ-ÿ]{2,}/.test(w))la++;});return {ar,la};}
+/* candidates: student messages, newest first. A mixed message follows the language of the question. Returns "ar"|"en"|"fr". */
+function langLock(cands,question){
+  const lat=()=>P.lang==="fr"?"fr":"en";
+  for(const c of cands){
+    const m=scriptOf(c);
+    if(m.ar&&!m.la)return "ar";
+    if(m.la&&!m.ar)return lat();
+    if(m.ar&&m.la){const q=scriptOf(question);return q.ar>q.la?"ar":q.la>q.ar?lat():(m.ar>=m.la?"ar":lat());}
+  }
+  const q=scriptOf(question);
+  if(q.ar||q.la)return q.ar>q.la?"ar":lat();
+  return P.lang==="ar"?"ar":P.lang==="fr"?"fr":"en";
+}
+const LANGNAME={ar:"Arabic",en:"English",fr:"French"};
+const lockLine=lg=>`LANGUAGE LOCK: Reply only in ${LANGNAME[lg]}, matching the student's last message. Never switch language.`;
+const LENGTH_LINE="One idea per reply, maximum 3 sentences.";
+/* true when the reply is written in a different script from the locked language */
+function wrongLang(text,lg){const s=scriptOf(text);return lg==="ar"?((s.ar===0&&s.la>=2)||(s.la>=3&&s.la>s.ar*2)):(s.ar>s.la&&s.ar>=2);}
+const RETRY_DUP="Your last reply repeated an earlier one. Give only a new idea that moves the student forward.";
 const tidy=t=>String(t||"").replace(/\\\(|\\\)|\\\[|\\\]|\$/g,"").replace(/\\times/g,"×").replace(/\\div/g,"÷").replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,"($1)/($2)").replace(/\*\*|__|`/g,"").replace(/^#+\s*/gm,"").trim();
 const HINTRX=/^\s*(hint|a hint|help|more help|help me|i'?m stuck|im stuck|stuck|another hint|indice|un indice|aide|aide-moi|je suis bloqué|je suis bloquee|تلميح|ساعدني|مساعدة|مش فاهم|علقت|عالق)\s*[.!؟?]*\s*$/i;
 function numsIn(t){return (String(t).match(/\d+(?:\.\d+)?/g)||[]).map(Number);}
@@ -985,7 +1019,7 @@ function allowedNums(){
 /* the reply must stay on the student's problem: no other equation, no repeated hint */
 function replyProblem(text){
   const hasQNums=numsIn(SS.q).length>0;
-  if(SS.hints.some(h=>sim(h,text)>0.8))return "repeat";
+  if(dupOf(text,SS.msgs.filter(m=>m.r==="bot").map(m=>m.t)))return "repeat";
   if(hasQNums&&!/example, not your problem|exemple, pas ton|مثال مش مسألتك/i.test(text)){
     const ok=allowedNums();
     for(const e of findEqs(text)){const ns=numsIn(e.text);if(ns.length>=2&&ns.filter(n=>!ok.has(n)).length>=2)return "foreign";}
@@ -1015,14 +1049,17 @@ ${transcript()}
 HINTS ALREADY GIVEN (never repeat them; if the next idea is the same, go one level deeper):
 ${prior}
 ${text?`NEW MESSAGE FROM THE STUDENT: """${text}"""\n`:""}${codeCheck!==undefined?checkSignal(codeCheck)+"\n":""}${cb.text?cb.text+"\n":""}THIS TURN: ${inst}
+${lockLine(lockFor(text))}
+${LENGTH_LINE}
 Write only the message for the student: no more than 80 words, no markdown.`;
   return {prompt,info:cb.info};
 }
+function lockFor(text){return langLock([text,SS.last,...SS.msgs.filter(m=>m.r==="me").map(m=>m.t).reverse(),SS.tried],SS.q);}
 async function tutorCall(kind,text,codeCheck,deeper){
   let {prompt,info}=buildTurn(kind,text,codeCheck);
   if(deeper)prompt+="\nIMPORTANT: "+deeper;
-  const raw=await ask(prompt,{tier:"default",ms:40000,sys:tutorSys()});
-  return {text:tidy(raw),info};
+  const raw=await ask(prompt,{tier:"default",ms:40000,sys:tutorSys(),maxTokens:GUARD.tokens});
+  return {text:capLen(tidy(raw)),info,lg:lockFor(text)};
 }
 /* ---- rendering ---- */
 function addBot(text,{hint}={}){
@@ -1088,16 +1125,24 @@ function resetLadder(){
 }
 /* a tutor turn with the checks: stays on the student's problem, never repeats */
 async function tutorTurn(kind,text,codeCheck){
-  setBusy(true);const th=thinking(lf);let r=null,err=null;
+  setBusy(true);const th=thinking(lf);let r=null,err=null,dupFail=false;const lg=lockFor(text);
+  const badOf=x=>!x||!x.text?"":(replyProblem(x.text)||(wrongLang(x.text,x.lg)?"lang":""));
   try{
     r=await tutorCall(kind,text,codeCheck);
-    const bad=replyProblem(r.text);
-    if(bad){try{const r2=await tutorCall(kind,text,codeCheck,bad==="repeat"?"Your draft repeated an earlier hint. Go one level deeper: a new idea, still on the student's own numbers.":"Your draft used numbers from a different problem. Use ONLY the student's own equation and numbers.");if(!replyProblem(r2.text))r=r2;else if(bad==="repeat")r=null;}catch(e){}}
+    const bad=badOf(r);
+    if(bad){
+      const extra={repeat:RETRY_DUP,foreign:"Your draft used numbers from a different problem. Use ONLY the student's own equation and numbers.",lang:"Your draft was in the wrong language. "+lockLine(lg)}[bad];
+      let r2=null;try{r2=await tutorCall(kind,text,codeCheck,extra);}catch(e){}
+      const bad2=badOf(r2);
+      if(r2&&!bad2)r=r2;
+      else if(bad!=="foreign"||bad2==="repeat"){r=null;dupFail=true;}   // still repeating or in the wrong language: short fallback below
+    }
   }catch(e){err=e;}
   th.remove();
   if(r&&r.info)LD.lastInfo=r.info;
   let out=r&&r.text;
-  if(!out){   // offline or repeated: useful, honest fallback built from the student's own state
+  if(dupFail){addBot((SX[lg]||SX.en).dupfb,{hint:false});setBusy(false);refreshCtl();return true;}
+  if(!out){   // offline: useful, honest fallback built from the student's own state
     if(kind==="msg"&&codeCheck&&codeCheck.final&&!codeCheck.final.pass)out=sx("wrong",codeCheck.v,fmtN(codeCheck.final.value),codeCheck.final.l,codeCheck.final.r);
     else if(kind==="msg"){setBusy(false);refreshCtl();return false;}   // nothing useful to say: the caller gives the text back to the student
     else out=(CANNED[SS.q]&&CANNED[SS.q][Math.min(SS.helps,2)])||T()["h"+Math.min(SS.helps+1,3)];
@@ -1119,7 +1164,8 @@ async function startLadder(){
   $("#chatIn").focus({preventScroll:true});
 }
 async function moreHelp(){
-  if(LD.busy||SS.solved)return;
+  if(LD.busy||SS.solved||Date.now()-(LD.tap||0)<400)return;   // one reply per tap: ignore a second tap while loading or right after
+  LD.tap=Date.now();
   if(SS.helps>=3){const d=h("div",{class:"hint-end",text:sx("nomore")});lf.append(d);d.scrollIntoView({block:"nearest"});return;}
   SS.helps++;saveSS();await tutorTurn("more","");
   if(SS.helps>=3){const d=h("div",{class:"hint-end",text:sx("nomore")});lf.append(d);d.scrollIntoView({behavior:"smooth",block:"nearest"});}
@@ -1268,9 +1314,18 @@ async function note(kind){
   };
   try{
     const cx=(kind==="stuck"||kind==="micro")?buildCtx(S.task+" "+step,2500):{text:""};
-    const raw=await ask((cx.text?cx.text+"\n":"")+base+"\nTASK: "+asks[kind]+`\nReturn ONLY JSON: {"screen":"...","spoken":"..."}`);
-    const j=parseJSON(raw);
-    if(j&&j.screen) return {screen:String(j.screen),spoken:String(j.spoken||"")};
+    const lg=langLock([S.task,stepText()],S.task);
+    const hist=(S.hist=S.hist||[]);
+    const gen=async extra=>{
+      const raw=await ask((cx.text?cx.text+"\n":"")+base+"\nTASK: "+asks[kind]+"\n"+lockLine(lg)+"\n"+LENGTH_LINE+(extra?"\n"+extra:"")+`\nReturn ONLY JSON: {"screen":"...","spoken":"..."}`,{maxTokens:GUARD.tokens});
+      const j=parseJSON(raw);
+      return j&&j.screen?{screen:capLen(tidy(String(j.screen))),spoken:String(j.spoken||"")}:null;
+    };
+    let j=await gen("");
+    const bad=x=>x&&(dupOf(x.screen,hist)||wrongLang(x.screen,lg));
+    if(bad(j)){let j2=null;try{j2=await gen(dupOf(j.screen,hist)?RETRY_DUP:"Your last reply was in the wrong language. "+lockLine(lg));}catch(e){}
+      j=j2&&!bad(j2)?j2:null;if(!j)return fb;}   // still repeating: the short offline line instead
+    if(j){hist.push(j.screen);return j;}
   }catch(e){}
   return fb;
 }
